@@ -5,7 +5,7 @@
 A small programming language that reads like plain words, with lessons that start from zero.
 You can write it in English, or in 26 other human languages.
 
-**[Download for Windows](https://github.com/zaga-lang/ZAGA/raw/main/download/Zaga-0.5.0.msi)** (version 0.5.0, 18 MB, 64-bit)
+**[Download for Windows](https://github.com/zaga-lang/ZAGA/raw/main/download/Zaga-0.5.1.msi)** (version 0.5.1, 18 MB, 64-bit)
 
 > This is a first test version. The installer has not been tested on Windows yet. If something does not work, please
 > tell us under [Issues](https://github.com/zaga-lang/ZAGA/issues).
@@ -31,8 +31,8 @@ that it does not know the maker. If your antivirus says that it found something,
 write to us under Issues what it said. You can check that your file is the one from this page:
 
 ```
-certutil -hashfile Zaga-0.5.0.msi SHA256
-ecd46d2f8a13575bbd75b5457206e148aaa3a57c39d1bf04a168434bfdfd5f30
+certutil -hashfile Zaga-0.5.1.msi SHA256
+984100dacbbac02b7b83914a7928b0eed364b53e510cbda39c03cd387b985e7d
 ```
 
 ## What it looks like
@@ -53,7 +53,7 @@ The whole language is in the [guide](GUIDE.md).
 
 Zaga (စကား) က စကားပြောသလို ရေးရတဲ့ programming language ပါ။ မြန်မာလိုလည်း ရေးလို့ရတယ်။
 
-1. [ဒီမှာ download လုပ်ပါ](https://github.com/zaga-lang/ZAGA/raw/main/download/Zaga-0.5.0.msi)။
+1. [ဒီမှာ download လုပ်ပါ](https://github.com/zaga-lang/ZAGA/raw/main/download/Zaga-0.5.1.msi)။
 2. ဖိုင်ကိုဖွင့်ပြီး **Install** နှိပ်ပါ။
 3. Start menu ဒါမှမဟုတ် desktop ပေါ်က **Zaga Lessons** ကို ဖွင့်ပါ။
 
