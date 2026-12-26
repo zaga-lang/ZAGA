@@ -5,7 +5,7 @@
 A small programming language that reads like plain words, with lessons that start from zero.
 You can write it in English, or in 26 other human languages.
 
-**[Download for Windows](https://github.com/zaga-lang/ZAGA/raw/main/download/Zaga-0.12.0.msi)** (version 0.12.0, 41 MB, 64-bit)
+**[Download for Windows](https://github.com/zaga-lang/ZAGA/raw/main/download/Zaga-0.13.0.msi)** (version 0.13.0, 41 MB, 64-bit)
 
 **macOS and Linux:** write this in a terminal. It installs Zaga for you only:
 
@@ -13,7 +13,7 @@ You can write it in English, or in 26 other human languages.
 curl -fsSL https://raw.githubusercontent.com/zaga-lang/ZAGA/main/install.sh | sh
 ```
 
-> This is an early version. 0.12.0 was tried on Linux, but not on Windows or a Mac yet. If something does not work, please tell us under
+> This is an early version. 0.13.0 was tried on Linux, but not on Windows or a Mac yet. If something does not work, please tell us under
 > [Issues](https://github.com/zaga-lang/ZAGA/issues); the version before it is [here](https://github.com/zaga-lang/ZAGA/raw/main/download/Zaga-0.9.1.msi).
 
 ![Zaga Editor: a program, what it says, and the words that can come next](pictures/zaga-editor.png)
@@ -31,6 +31,7 @@ curl -fsSL https://raw.githubusercontent.com/zaga-lang/ZAGA/main/install.sh | sh
 - **Models that learn**, on your own computer: from a table, from pictures, or from a text, in three lines; a graphics card helps the larger ones.
 - **Apps for Android phones**: `zaga build notes.zaga phone` makes an .apk with your program inside.
 - **Unreal Engine**: the package `unreal` moves, turns and makes things in an Unreal level from Zaga.
+- **3D pictures like a film**: car paint that mirrors the sky, metal, clouds, light that spills over and the blur of speed.
 - **Games in 2D and 3D**: models from Blender with their moves, physics, cars, ropes and doors on hinges, large worlds, music,
   keyboard, mouse, touch and game controllers. The games in the pictures below were made with it; they are not part of the download.
 - **Playing together**: `zaga share game.zaga` lets others join on their phones and computers. They open an address or
@@ -58,7 +59,7 @@ curl -fsSL https://raw.githubusercontent.com/zaga-lang/ZAGA/main/install.sh | sh
 
 You can remove it in Settings → Apps. Windows 11 has everything that is needed.
 
-On Debian, Ubuntu and their relatives there is also [a .deb file](https://github.com/zaga-lang/ZAGA/raw/main/download/zaga-0.12.0-amd64.deb) to open.
+On Debian, Ubuntu and their relatives there is also [a .deb file](https://github.com/zaga-lang/ZAGA/raw/main/download/zaga-0.13.0-amd64.deb) to open.
 On macOS and Linux the windows are those of Chrome, Edge or Chromium; without one of them, your web browser opens. To take Zaga away again
 there: `curl -fsSL https://raw.githubusercontent.com/zaga-lang/ZAGA/main/install.sh | sh -s remove`
 
@@ -67,8 +68,8 @@ that it does not know the maker. If your antivirus says that it found something,
 write to us under Issues what it said. You can check that your file is the one from this page:
 
 ```
-certutil -hashfile Zaga-0.12.0.msi SHA256
-db8f8265271afcd8d542cdd8dcf05df52bd209886dc24357913a7e6b897bfea4
+certutil -hashfile Zaga-0.13.0.msi SHA256
+093e9df03883308c63435709ae564862d8793a693488439bf3fd85ce32bb7cb9
 ```
 
 ## In VS Code
@@ -76,7 +77,7 @@ db8f8265271afcd8d542cdd8dcf05df52bd209886dc24357913a7e6b897bfea4
 ![A Zaga program in VS Code, with an explanation of a task](pictures/editor.png)
 
 Install Zaga, then choose **Set up VS Code for Zaga** in the Start menu. If VS Code is not on your computer yet, it asks first and then
-lets Windows get it from Microsoft. By hand: [this add-on](https://github.com/zaga-lang/ZAGA/raw/main/download/zaga-vscode-0.12.0.vsix), and in VS Code
+lets Windows get it from Microsoft. By hand: [this add-on](https://github.com/zaga-lang/ZAGA/raw/main/download/zaga-vscode-0.13.0.vsix), and in VS Code
 Extensions, the three dots, *Install from VSIX*. A double click on the file does not work: Windows opens it with Visual Studio, which is another program.
 
 ## What it looks like
@@ -97,7 +98,7 @@ The whole language is in the [guide](GUIDE.md).
 
 Zaga (စကား) က စကားပြောသလို ရေးရတဲ့ programming language ပါ။ မြန်မာလိုလည်း ရေးလို့ရတယ်။
 
-1. [ဒီမှာ download လုပ်ပါ](https://github.com/zaga-lang/ZAGA/raw/main/download/Zaga-0.12.0.msi)။
+1. [ဒီမှာ download လုပ်ပါ](https://github.com/zaga-lang/ZAGA/raw/main/download/Zaga-0.13.0.msi)။
 2. ဖိုင်ကိုဖွင့်ပြီး **Install** နှိပ်ပါ။
 3. Start menu ဒါမှမဟုတ် desktop ပေါ်က **Zaga Lessons** (သင်ခန်းစာ) ဒါမှမဟုတ် **Zaga Editor** (ရေးဖို့) ကို ဖွင့်ပါ။ Editor ရဲ့ ခလုတ်တွေကို မြန်မာလို ပြောင်းလို့ရတယ် (More → Language)။
 

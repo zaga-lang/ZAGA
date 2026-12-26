@@ -547,10 +547,10 @@ net.train([[0, 0], [0, 1], [1, 0], [1, 1]], [0, 1, 1, 0], {rounds: 1500, speed: 
 say round(net.guess([0, 1])), round(net.guess([1, 1]))
 ```
 
-**On the graphics card.** Where the card's drivers bring Vulkan, as those of most cards on Windows and Linux do, Zaga lets the card do the
-large multiplications of learning by itself, and the processor the rest. It helps the larger models most: a large `writer` or many pictures.
+**On the graphics card.** Where the card's drivers bring Vulkan, as those of most cards on Windows and Linux do, and on a Mac with Apple's
+own chip, Zaga lets the card do the large multiplications of learning by itself, and the processor the rest. It helps the larger models most: a large `writer` or many pictures.
 `learn.gpu()` tells which card it uses, or why none, and `learn.gpu(false)` leaves everything to the processor. Small models learn as fast
-without it, and a Mac does it all on the processor for now.
+without it, and an older Mac with an Intel processor does it all on the processor.
 
 The layers are `dense(many, bend)`, `conv(many, bend, wide)`, `pool()`, `flat()`, `level()` and `drop(part)`; the bends are `relu`, `gelu`, `tanh` and `sigmoid`. For
 `conv` each question is a picture: a list of lines, each a list of points, each a list of colors.
@@ -670,7 +670,8 @@ degrees, or a list of three. What `screen` draws lies on top, so use it for poin
 | `box` `cylinder` `(x, y, z, width, height, depth, color, round, turn)` | |
 | `cone(x, y, z, width, height, depth, color, top, turn)` | `top` is how wide it is there: 0 is a point |
 | `ball(x, y, z, width, height, depth, color, turn)` | |
-| `look("shiny")` | for what follows: `plain`, `shiny`, `soft` (no shadows), `glow` or `glass` (one can see through it) |
+| `look("shiny")` | for what follows: `plain`, `shiny`, `paint` (car paint with a clear coat that mirrors the sky), `metal`, `soft` (no shadows), `glow` or `glass` (one can see through it) |
+| `style({bloom: 0.5, blur: 1, exposure: 1, clouds: 0.4})` | how the picture is finished: bright light that spills over, the blur of speed far away, how bright it is, and clouds. All may be left out |
 | `picture("bricks.jpg", tile)` | covers the shapes and the land that follow. `tile` is how wide the picture is there; without it, once over each side. `picture(nothing)` ends it |
 | `text(what, x, y, z, size, color)` | words that float there and always face the player, such as a name over a head |
 | `move(x, y, z, turn, work)` | what `work` draws is moved and turned as one thing. `move(x, y, z, turn, size, work)` also makes it larger or smaller |
@@ -833,6 +834,10 @@ screen.play(draw)
 | `way(turn, far)` `toward(x, z)` `steer(now, wanted, most)` | from a direction to a place, from a place to a direction, and from one direction to another by the shorter way |
 
 What is behind the player, or farther than the sky, is not painted, and far land gets fewer triangles.
+
+The picture is painted with more light than a screen can show, and brought down at the end as a film does, so a low sun glows and
+bright lights spill over. A slow phone gets fewer dots first, then no blur and no glow. `examples/sunset.zaga` shows all of it: car paint,
+metal wheels, glass, clouds and the blur of speed. Models from Blender with their own pictures look best, much better than shapes.
 
 ### Playing together
 
