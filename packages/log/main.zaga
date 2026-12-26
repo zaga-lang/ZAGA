@@ -1,0 +1,60 @@
+# Writing down what a program does.
+#   use "log"
+#   log.into("shop.log")
+#   log.info("opened")
+#   log.problem("the printer does not answer")
+# Each line has the time and how much it matters:  2026-12-27 10:15:02  INFO  opened
+# Works from Zaga 0.15 on.
+
+_levels = ["detail", "info", "warning", "problem"]
+_file = ""
+_least = "info"
+_screen = true
+_most = 1000000   # bytes a file may have before it is kept as .old and begun again
+
+# Lines also go into this file. With  screen: false  they go only there.
+task into(path: text, settings: record = {})
+  _file = path
+  _screen = get(settings, "screen", true)
+  _most = get(settings, "most", 1000000)
+end
+
+# Lines below this are left out: "detail", "info", "warning" or "problem".
+task least(level: text)
+  if not (level in _levels) then fail "A level is one of " + join(_levels, ", ")
+  _least = level
+end
+
+task detail(text: any)
+  write("detail", text)
+end
+task info(text: any)
+  write("info", text)
+end
+task warning(text: any)
+  write("warning", text)
+end
+task problem(text: any)
+  write("problem", text)
+end
+
+# Writes a line, if it matters enough. Records are written as JSON.
+task write(level: text, text: any)
+  if position(_levels, level) < position(_levels, _least) then give
+  words = if kind(text) = "text" then text else json.write(text)
+  line = line_of(time.now(), level, words)
+  if _screen then say line
+  if _file = ""
+    give
+  end
+  if file.exists(_file) and file.info(_file).size > _most
+    if file.exists(_file + ".old") then file.delete(_file + ".old")
+    file.move(_file, _file + ".old")
+  end
+  file.append(_file, line + "\n")
+end
+
+# How a line looks.
+task line_of(t: any, level: text, words: text) -> text
+  give time.text(t, "YYYY-MM-DD hh:mm:ss") + "  " + pad(upper(level), -7) + "  " + replace(words, "\n", " | ")
+end

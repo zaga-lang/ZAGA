@@ -1,0 +1,5 @@
+{
+  "name": "log",
+  "version": "0.1.0",
+  "about": "Write down what a program does: lines with the time and how much they matter, on the screen, in a file that does not grow for ever, or both"
+}

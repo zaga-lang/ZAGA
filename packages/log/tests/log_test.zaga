@@ -1,0 +1,28 @@
+use "../main" as log
+
+test "lines"
+  check log.line_of(time.read("2026-12-27 10:15:02"), "info", "opened") = "2026-12-27 10:15:02  INFO     opened"
+  check "a | b" in log.line_of(time.now(), "warning", "a\nb")
+end
+
+test "into a file"
+  p = "test-log.txt"
+  if file.exists(p) then file.delete(p)
+  log.into(p, {screen: false})
+  log.least("warning")
+  log.info("left out")
+  log.problem("the printer does not answer")
+  log.warning({paper: 0})
+  l = file.lines(p)
+  check length(l) = 2 and "PROBLEM" in l[1] and "the printer" in l[1] and `{"paper":0}` in l[2]
+  file.delete(p)
+end
+
+test "levels"
+  try
+    log.least("loud")
+    check false
+  catch e
+    check "detail" in e.message
+  end
+end

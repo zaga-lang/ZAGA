@@ -5,7 +5,7 @@
 A small programming language that reads like plain words, with lessons that start from zero.
 You can write it in English, or in 26 other human languages.
 
-**[Download for Windows](https://github.com/zaga-lang/ZAGA/raw/main/download/Zaga-0.14.0.msi)** (version 0.14.0, 41 MB, 64-bit)
+**[Download for Windows](https://github.com/zaga-lang/ZAGA/raw/main/download/Zaga-0.15.0.msi)** (version 0.15.0, 41 MB, 64-bit)
 
 **macOS and Linux:** write this in a terminal. It installs Zaga for you only:
 
@@ -13,7 +13,7 @@ You can write it in English, or in 26 other human languages.
 curl -fsSL https://raw.githubusercontent.com/zaga-lang/ZAGA/main/install.sh | sh
 ```
 
-> This is an early version. 0.14.0 was tried on Linux, but not on Windows or a Mac yet. If something does not work, please tell us under
+> This is an early version. 0.15.0 was tried on Linux, but not on Windows or a Mac yet. If something does not work, please tell us under
 > [Issues](https://github.com/zaga-lang/ZAGA/issues); the version before it is [here](https://github.com/zaga-lang/ZAGA/raw/main/download/Zaga-0.9.1.msi).
 
 ![Zaga Editor: a program, what it says, and the words that can come next](pictures/zaga-editor.png)
@@ -24,6 +24,11 @@ curl -fsSL https://raw.githubusercontent.com/zaga-lang/ZAGA/main/install.sh | sh
   program with one button. Its buttons speak 27 languages, and it needs no internet and no other program.
   It also goes through a program **line by line** and shows what every name holds, gives a name a new one everywhere (F2), and
   shows **where the time goes** in a slow program.
+- **Notebooks**: text with Zaga in between, run part by part, with tables, charts and pictures below each part, in Zaga Editor and VS Code.
+- **Kinds when you want them**: `list of number`, `number or nothing`, `must` in types, and `zaga check --strict` for a whole project.
+- **Flows**: tasks that `produce` their values one at a time, even without end.
+- **Tests that show what they miss** (`zaga test --cover`), and **a page that explains a project** from its comments (`zaga doc`).
+- **C libraries in one step**: `zaga bind sqlite3.h` writes a Zaga file with a task for each function.
 - **An AI helper** that answers questions about your program and writes Zaga for you, with the service you choose (Gemini, OpenAI,
   or Ollama on your own computer). Zaga checks every line it writes before you see it.
 - **Zaga Lessons**: a program with 33 lessons, from the first word to hard tests. It opens in its own window and works
@@ -40,8 +45,9 @@ curl -fsSL https://raw.githubusercontent.com/zaga-lang/ZAGA/main/install.sh | sh
 - **Playing together**: `zaga share game.zaga` lets others join on their phones and computers. They open an address or
   point the camera at a code, and need nothing installed. Your computer is the meeting place, and no other service is involved.
 - **Packages**: `zaga find` shows what others made, `zaga add kit` brings it into your project. [kit](packages/kit)
-  has buttons, menus, missions and a small map for games, [ai](packages/ai) asks an AI service, and [stats](packages/stats) finds out what
-  numbers have to tell. Every public Zaga project on GitHub works too.
+  has buttons, menus, missions and a small map for games, [ai](packages/ai) asks an AI service, [stats](packages/stats) finds out what
+  numbers have to tell, [api](packages/api) talks to web services, [cli](packages/cli) reads command-line options and [log](packages/log)
+  writes down what a program does. Every public Zaga project on GitHub works too.
 - **An add-on for VS Code**, for those who like to write there, with a debugger: red dots where the program stops, and every name it holds.
 
 ![Line by line: the program waits, and the values are on the right](pictures/line-by-line.png)
@@ -62,7 +68,7 @@ curl -fsSL https://raw.githubusercontent.com/zaga-lang/ZAGA/main/install.sh | sh
 
 You can remove it in Settings → Apps. Windows 11 has everything that is needed.
 
-On Debian, Ubuntu and their relatives there is also [a .deb file](https://github.com/zaga-lang/ZAGA/raw/main/download/zaga-0.14.0-amd64.deb) to open.
+On Debian, Ubuntu and their relatives there is also [a .deb file](https://github.com/zaga-lang/ZAGA/raw/main/download/zaga-0.15.0-amd64.deb) to open.
 On macOS and Linux the windows are those of Chrome, Edge or Chromium; without one of them, your web browser opens. To take Zaga away again
 there: `curl -fsSL https://raw.githubusercontent.com/zaga-lang/ZAGA/main/install.sh | sh -s remove`
 
@@ -71,8 +77,8 @@ that it does not know the maker. If your antivirus says that it found something,
 write to us under Issues what it said. You can check that your file is the one from this page:
 
 ```
-certutil -hashfile Zaga-0.14.0.msi SHA256
-752722323225cf4dc02198a390677e58a19c5e3f3e6fd3b817e57b9d2b650754
+certutil -hashfile Zaga-0.15.0.msi SHA256
+b5a175c60df7d60f6cdb83e0b258b8300dfd9a26ed3b2c2ff16abbfe32cf77e0
 ```
 
 ## In VS Code
@@ -80,7 +86,7 @@ certutil -hashfile Zaga-0.14.0.msi SHA256
 ![A Zaga program in VS Code, with an explanation of a task](pictures/editor.png)
 
 Install Zaga, then choose **Set up VS Code for Zaga** in the Start menu. If VS Code is not on your computer yet, it asks first and then
-lets Windows get it from Microsoft. By hand: [this add-on](https://github.com/zaga-lang/ZAGA/raw/main/download/zaga-vscode-0.14.0.vsix), and in VS Code
+lets Windows get it from Microsoft. By hand: [this add-on](https://github.com/zaga-lang/ZAGA/raw/main/download/zaga-vscode-0.15.0.vsix), and in VS Code
 Extensions, the three dots, *Install from VSIX*. A double click on the file does not work: Windows opens it with Visual Studio, which is another program.
 
 ## What it looks like
@@ -101,7 +107,7 @@ The whole language is in the [guide](GUIDE.md).
 
 Zaga (စကား) က စကားပြောသလို ရေးရတဲ့ programming language ပါ။ မြန်မာလိုလည်း ရေးလို့ရတယ်။
 
-1. [ဒီမှာ download လုပ်ပါ](https://github.com/zaga-lang/ZAGA/raw/main/download/Zaga-0.14.0.msi)။
+1. [ဒီမှာ download လုပ်ပါ](https://github.com/zaga-lang/ZAGA/raw/main/download/Zaga-0.15.0.msi)။
 2. ဖိုင်ကိုဖွင့်ပြီး **Install** နှိပ်ပါ။
 3. Start menu ဒါမှမဟုတ် desktop ပေါ်က **Zaga Lessons** (သင်ခန်းစာ) ဒါမှမဟုတ် **Zaga Editor** (ရေးဖို့) ကို ဖွင့်ပါ။ Editor ရဲ့ ခလုတ်တွေကို မြန်မာလို ပြောင်းလို့ရတယ် (More → Language)။
 

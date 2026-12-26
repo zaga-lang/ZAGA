@@ -8,12 +8,39 @@
       }
     }
   },
+  "api": {
+    "about": "Talk to services on the web that answer in JSON: a base address, a key, get, post, put and delete with records, tries again when the service is busy, and goes through answers that come page by page",
+    "versions": {
+      "0.1.0": {
+        "file": "api-0.1.0.zip",
+        "hash": "024c5ed463e393348b19ebb560033021c01bf3040ec68436f4a0bdfb319a12b9"
+      }
+    }
+  },
+  "cli": {
+    "about": "Programs for the command line: read options such as --name Su --loud, numbers and yes-or-no included, write the help, and ask with a default",
+    "versions": {
+      "0.1.0": {
+        "file": "cli-0.1.0.zip",
+        "hash": "1b347b93e2170e78e4eac6b4f920c535d6df26a8b12d29a5737ce4eb696e797d"
+      }
+    }
+  },
   "kit": {
     "about": "For games: buttons, menus, bars, a small map, a camera that follows, missions, helpers that find their way, tunes and sparks",
     "versions": {
       "0.1.0": {
         "file": "kit-0.1.0.zip",
         "hash": "7e8f1a8ebd5a8d797201c257191e4fc100eb22d78b05d2bdf42729ab59726488"
+      }
+    }
+  },
+  "log": {
+    "about": "Write down what a program does: lines with the time and how much they matter, on the screen, in a file that does not grow for ever, or both",
+    "versions": {
+      "0.1.0": {
+        "file": "log-0.1.0.zip",
+        "hash": "a163e7704b2585113964a44da69685289500e4276e1b268e21109862f24ef56d"
       }
     }
   },

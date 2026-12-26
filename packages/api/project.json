@@ -1,0 +1,5 @@
+{
+  "name": "api",
+  "version": "0.1.0",
+  "about": "Talk to services on the web that answer in JSON: a base address, a key, get, post, put and delete with records, tries again when the service is busy, and goes through answers that come page by page"
+}

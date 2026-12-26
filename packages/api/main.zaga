@@ -1,0 +1,112 @@
+# Talking to services on the web that answer in JSON.
+#   use "api"
+#   gh = api.new("https://api.github.com", {key: file.read("key.txt")})
+#   say gh.get("/users/octocat").name
+# Works from Zaga 0.15 on.
+
+type Service(base: text, headers: record, tries: number, wait: number)
+  # Asks for something. query is put after the address:  {q: "tea", page: 2}
+  task get(path: text, query: record = {}) -> any
+    give _send(self, "GET", path, query, nothing)
+  end
+  # Sends a record (as JSON) and gives the answer.
+  task post(path: text, body: any = nothing) -> any
+    give _send(self, "POST", path, {}, body)
+  end
+  task put(path: text, body: any = nothing) -> any
+    give _send(self, "PUT", path, {}, body)
+  end
+  task patch(path: text, body: any = nothing) -> any
+    give _send(self, "PATCH", path, {}, body)
+  end
+  task delete(path: text) -> any
+    give _send(self, "DELETE", path, {}, nothing)
+  end
+  # Goes through an answer that comes page by page, one thing at a time, until a page is empty.
+  # name is what the service calls the page number. A record with items, data or results in it counts as that list.
+  task pages(path: text, query: record = {}, name: text = "page") -> any
+    n = get(query, name, 1)
+    while true
+      q = {}
+      for each k, v in query
+        q[k] = v
+      end
+      q[name] = n
+      l = _items(_send(self, "GET", path, q, nothing))
+      if length(l) = 0 then give
+      for each x in l
+        produce x
+      end
+      n += 1
+    end
+  end
+end
+
+# A service at a base address. settings may have headers, key (sent as  Authorization: Bearer key ), tries (3) and
+# wait: the seconds an answer may take (30).
+task new(base: text, settings: record = {}) -> Service
+  h = {}
+  for each k, v in get(settings, "headers", {})
+    h[k] = v
+  end
+  if get(settings, "key", "") != ""
+    h["Authorization"] = "Bearer " + trim(settings.key)
+  end
+  if not ("Accept" in keys(h)) then h["Accept"] = "application/json"
+  b = base
+  while ends(b, "/")
+    b = slice(b, 1, length(b) - 1)
+  end
+  give Service(b, h, get(settings, "tries", 3), get(settings, "wait", 30))
+end
+
+# The address with the query after it.
+task address(base: text, path: text, query: record = {}) -> text
+  a = if starts(path, "http://") or starts(path, "https://") then path else base + (if starts(path, "/") then path else "/" + path)
+  parts = []
+  for each k, v in query
+    if v = nothing then skip
+    add web.encode("{k}") + "=" + web.encode("{v}") to parts
+  end
+  if length(parts) = 0 then give a
+  give a + (if "?" in a then "&" else "?") + join(parts, "&")
+end
+
+task _send(s: Service, method: text, path: text, query: record, body: any) -> any
+  url = address(s.base, path, query)
+  try_no = 1
+  while true
+    r = web.fetch({method: method, url: url, body: body, headers: s.headers, wait: s.wait})
+    busy = r.status = 429 or r.status >= 500
+    if busy and try_no < s.tries
+      after = number(get(r.headers, "retry-after", ""), nothing)
+      time.wait(if after != nothing then min(after, 60) else 0.5 * 2 ^ (try_no - 1))
+      try_no += 1
+      skip
+    end
+    if r.status >= 400
+      fail {message: "{method} {path} was answered with {r.status}: " + _short(r.text), status: r.status, text: r.text}
+    end
+    if trim(r.text) = "" then give nothing
+    try
+      give json.read(r.text)
+    catch e
+      give r.text
+    end
+  end
+end
+
+task _items(answer: any) -> list
+  if kind(answer) = "list" then give answer
+  if kind(answer) = "record"
+    for each name in ["items", "data", "results", "values", "records"]
+      if name in keys(answer) and kind(answer[name]) = "list" then give answer[name]
+    end
+  end
+  give []
+end
+
+task _short(t: text) -> text
+  t = trim(t)
+  give if length(t) > 200 then slice(t, 1, 200) + "…" else t
+end

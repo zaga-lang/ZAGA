@@ -232,8 +232,21 @@ end
 say pay(5)
 ```
 
-The kinds are `number`, `text`, `list`, `record`, `truth`, `task`, `nothing` and `any`, or the name of a type. They are written
+The kinds are `number`, `text`, `list`, `record`, `truth`, `task`, `flow`, `nothing` and `any`, or the name of a type. They are written
 the same in every language. Nothing has to have a kind: write them where they help, for example in a package that others use.
+
+`list of number` is a list with only numbers in it, `record of text` a record with only text in it, and `number or nothing` is
+either of them. Brackets put kinds together: `list of (number or text)`.
+
+```zaga
+task average(marks: list of number) -> number or nothing
+  if length(marks) = 0 then give nothing
+  give sum(marks) / length(marks)
+end
+say average([70, 80, 90]), average([])
+```
+
+`zaga check --strict` also lists every task that does not say what kinds it takes and gives, so that a whole project can say them.
 
 A type may say which tasks the types that come from it must have. Then none can be made of it, and a type that forgets one is
 a mistake before the program runs. After a comma come more types that only say what must be there:
@@ -258,6 +271,36 @@ task total(shapes: list) -> number
 end
 say total([Square(2), Square(3)]), kind(Square(1), Saved)
 ```
+
+## Values one at a time
+
+A task with `produce` in it gives its values one at a time, each only when it is wanted. Calling it gives a *flow* at once,
+without working anything out yet. `for each` goes through a flow; `take(n)` gives the first values as a list, `next()` the next
+one (or nothing at the end), and `all()` all that are left. So a flow may even go on for ever:
+
+```zaga
+task evens()
+  n = 0
+  while true
+    produce n
+    n += 2
+  end
+end
+say evens().take(5)
+
+task long_words(text)
+  for each w in split(text, " ")
+    if length(w) > 4 then produce upper(w)
+  end
+end
+for each w in long_words("a quick brown fox jumps over lazy dogs")
+  say w
+end
+say sum(map(long_words("seven large apples").take(2), length))
+```
+
+A flow is gone through once. Tasks such as `sum`, `sort` and `map` take a flow as the list of all it gives. `give` alone ends a flow
+early; `-> number` after the brackets says the kind of what it produces.
 
 ## When something goes wrong
 
@@ -343,6 +386,18 @@ test "adding works"
 end
 ```
 
+`zaga test` runs them all. `zaga test --cover` then also says, file by file, how many of the lines the tests ran, and which ones
+they never reached: those are the places that no test looks at yet.
+
+Comment lines right above a task or type explain it. `zaga doc` makes `docs.html`, a page that shows every task and type of the
+project with what it takes and gives and with these comments; `zaga doc --md` makes `docs.md` instead. The comment lines at the top
+of a file explain the file.
+
+```
+# The price with tax added. rate is a part of 1, such as 0.1.
+task with_tax(price: number, rate: number = 0.1) -> number
+```
+
 ## Packages
 
 A package is something others made and you may use. `zaga find` shows the list, and `zaga add` brings one into your project:
@@ -362,6 +417,9 @@ Four packages come with Zaga, and need no internet to be added:
 | `ai` | asks an AI service: Google Gemini, OpenAI, or Ollama on your own computer |
 | `stats` | average, middle, spread, trends, groups and a summary of a table |
 | `unreal` | tells Unreal Engine what to do: finds things in a level, moves, turns and makes them, changes their settings |
+| `api` | talks to services on the web that answer in JSON: a key, get and post, tries again when busy, page by page |
+| `cli` | programs for the command line: options such as `--name Su --loud`, the help, and asking with a default |
+| `log` | writes down what a program does, with the time and how much it matters, on the screen or in a file |
 
 ```zaga norun
 use "ai"
@@ -529,9 +587,26 @@ pow = m.task("pow", ["double", "double"], "double")
 say pow(2, 10)
 ```
 
-This calls any library that can be called from C. Say what each value is: `int` `uint` `int64` `uint64` `short` `byte` `double` `float` `bool` `text`
-`wide` (text for Windows) `pointer` or `nothing`. `library.room(256)` is memory that a library can write into. A wrong kind can end the program
-at once, without a word: here nobody looks after you.
+This calls any library that can be called from C. Say what each value is: `int` `uint` `long` `ulong` `int64` `uint64` `short` `ushort`
+`byte` `size` `double` `float` `bool` `text` `wide` (text for Windows) `pointer` or `nothing`. Text given where a pointer is wanted is handed
+over as its bytes. `library.room(256)` is memory that a library can write into; `room.get("pointer", 0)` reads what it wrote. `m.later(…)` is
+the same as `m.task(…)`, but asks the library only when the task is first used. A wrong kind can end the program at once, without a word:
+here nobody looks after you.
+
+`zaga bind` reads the header of a library (its `.h` file) and writes a Zaga file with a task for each function in it, with the right
+kinds. What cannot be handed over safely is left out, and the file says why:
+
+```
+zaga bind sqlite3.h
+```
+
+```
+use "sqlite3"
+say sqlite3.sqlite3_libversion()
+```
+
+`--lib z` says the name of the library when it differs from the header's, and `--as name` the name of the file it writes. Headers
+that make their functions with macros of their own cannot be read this way.
 
 ## Models that learn
 
@@ -956,8 +1031,9 @@ named `languages` next to your program, and it works.
 | `zaga file.zaga` | run a program |
 | `zaga` | try things out, one line at a time |
 | `zaga new name` | start a project |
-| `zaga run`, `zaga test` | run the project in this folder, or its tests |
-| `zaga check` | look for all mistakes without running, and for names that nothing uses |
+| `zaga run`, `zaga test` | run the project in this folder, or its tests; `zaga test --cover` also says which lines they never ran |
+| `zaga doc` | a page that explains the tasks and types of the project |
+| `zaga check` | look for all mistakes without running, and for names that nothing uses; `--strict` also lists tasks without kinds |
 | `zaga tidy` | set the indentation right |
 | `zaga debug file.zaga` | go one line at a time and look inside; Zaga Editor does it with buttons |
 | `zaga profile file.zaga` | run it, then say which lines and tasks took the most time |
@@ -1023,6 +1099,25 @@ the three dots, *Install from VSIX*, and choose the file in the folder `Editor` 
 work: it belongs to VS Code, while Windows opens it with Visual Studio, which is another program. Messages come in the language of the
 program; the setting `zaga.language` chooses another one. Other editors can use `zaga editor` as a language server (LSP, over standard
 input and output).
+
+## Notebooks
+
+A notebook is a file ending in `.zagabook`: text, with Zaga in between. Each part runs on its own, one after the other, and
+keeps the names of the parts before it, so you can try something, look at it, and go on. What a part says, and the value of its
+last line, come right below it; a list of records comes as a table. `book.table(rows)`, `book.chart(rows, "month", ["tea"], "line")`
+and `book.picture("cat.png")` show more. What was shown stays in the file.
+
+````
+# Tea sales
+
+```zaga
+sales = [{month: "Jan", tea: 120}, {month: "Feb", tea: 150}]
+book.chart(sales, "month", "tea")
+```
+````
+
+Zaga Editor opens notebooks with a button beside each part (Ctrl+Enter runs it, Shift+Enter runs it and goes to the next), and
+VS Code opens them as notebooks of its own. `zaga book run sales.zagabook` runs every part and writes what they show into the file.
 
 ## Where the time goes
 

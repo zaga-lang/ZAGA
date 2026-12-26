@@ -1,0 +1,97 @@
+# Programs for the command line.
+#   use "cli"
+#   o = cli.read(system.args(), {name: "you", times: 1, loud: false})
+#   o.name, o.times and o.loud are filled in from  --name Su --times 3 --loud ; o.rest has what is left.
+# Works from Zaga 0.15 on.
+
+# Reads the options in a list of words. wants says each option, with the value it has when it is not given:
+# text, a number, or true and false for a switch that needs no value.
+task read(words: list, wants: record) -> record
+  out = {}
+  for each k, v in wants
+    out[k] = v
+  end
+  rest = []
+  i = 1
+  while i <= length(words)
+    w = words[i]
+    if w = "--"
+      for each r in slice(words, i + 1)
+        add r to rest
+      end
+      stop
+    end
+    if starts(w, "--") or (starts(w, "-") and length(w) = 2 and kind(number(slice(w, 2), nothing)) != "number")
+      name = if starts(w, "--") then slice(w, 3) else slice(w, 2)
+      value = nothing
+      if "=" in name
+        parts = split(name, "=")
+        name = parts[1]
+        value = join(slice(parts, 2), "=")
+      end
+      name = replace(name, "-", "_")
+      if length(name) = 1
+        name = _long(wants, name)
+      end
+      if not (name in keys(wants))
+        fail "There is no option --{replace(name, "_", "-")}. There are: " + join(map(keys(wants), k -> "--" + replace(k, "_", "-")), ", ")
+      end
+      was = wants[name]
+      if kind(was) = "truth"
+        out[name] = if value = nothing then true else not (lower(value) in ["no", "false", "0", "off"])
+      else
+        if value = nothing
+          if i = length(words) then fail "--{replace(name, "_", "-")} needs a value after it"
+          i += 1
+          value = words[i]
+        end
+        if kind(was) = "number"
+          n = number(value, nothing)
+          if n = nothing then fail "--{replace(name, "_", "-")} needs a number, not {value}"
+          out[name] = n
+        else
+          out[name] = value
+        end
+      end
+    else
+      add w to rest
+    end
+    i += 1
+  end
+  out.rest = rest
+  give out
+end
+
+task _long(wants: record, letter: text) -> text  # -n stands for the first option that begins with n
+  for each k in keys(wants)
+    if starts(k, letter) then give k
+  end
+  fail "There is no option -{letter}"
+end
+
+# The help: what the program is for, and every option with what it does and what it is when not given.
+task help(program: text, about: text, wants: record, says: record = {}) -> text
+  lines = ["{program}: {about}", "", "Options:"]
+  wide = 0
+  for each k in keys(wants)
+    wide = max(wide, length(k) + 2)
+  end
+  for each k, v in wants
+    word = "--" + replace(k, "_", "-")
+    shown = if kind(v) = "truth" then "" else " (" + (if v = "" then "nothing" else "{v}") + ")"
+    add "  " + pad(word, -wide) + "  " + get(says, k, "") + shown to lines
+  end
+  give join(lines, "\n")
+end
+
+# Asks, and gives the default when only Enter is pressed.
+task ask_or(question: text, default: text) -> text
+  a = ask "{question} [{default}]"
+  give if a = "" then default else a
+end
+
+# Asks a yes-or-no question.
+task sure(question: text) -> truth
+  a = lower(ask "{question} (yes/no)")
+  give a in ["y", "yes", "ok", "true"]
+end

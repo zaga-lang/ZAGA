@@ -1,0 +1,31 @@
+use "../main" as cli
+
+test "options"
+  o = cli.read(["--name", "Su", "--times=3", "--loud", "a.txt", "--", "--not-an-option"], {name: "you", times: 1, loud: false, quiet: false})
+  check o.name = "Su" and o.times = 3 and o.loud = true and o.quiet = false
+  check o.rest = ["a.txt", "--not-an-option"]
+  check cli.read([], {name: "you"}).name = "you"
+  check cli.read(["-n", "Mya"], {name: "you"}).name = "Mya"
+  check cli.read(["--loud=no"], {loud: true}).loud = false
+  check cli.read(["-5"], {name: "x"}).rest = ["-5"]
+end
+
+test "mistakes"
+  try
+    cli.read(["--colour", "red"], {color: ""})
+    check false
+  catch e
+    check "--color" in e.message
+  end
+  try
+    cli.read(["--times", "many"], {times: 1})
+    check false
+  catch e
+    check "needs a number" in e.message
+  end
+end
+
+test "help"
+  h = cli.help("greet", "says hello", {name: "you", loud: false}, {name: "who to greet"})
+  check "--name  who to greet (you)" in h and "--loud" in h
+end
