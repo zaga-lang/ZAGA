@@ -5,10 +5,10 @@
 A small programming language that reads like plain words, with lessons that start from zero.
 You can write it in English, or in 26 other human languages.
 
-**[Download for Windows](https://github.com/zaga-lang/ZAGA/raw/main/download/Zaga-0.9.0.msi)** (version 0.9.0, 32 MB, 64-bit)
+**[Download for Windows](https://github.com/zaga-lang/ZAGA/raw/main/download/Zaga-0.9.1.msi)** (version 0.9.1, 32 MB, 64-bit)
 
-> This is a first test version. Version 0.9.0 has not been tested on Windows yet. If something does not work, please
-> tell us under [Issues](https://github.com/zaga-lang/ZAGA/issues).
+> This is an early version. In 0.9.1, **New** in Zaga Editor also works where Windows keeps new programs out of the
+> documents. If something does not work, please tell us under [Issues](https://github.com/zaga-lang/ZAGA/issues).
 
 ![Zaga Editor: a program, what it says, and the words that can come next](pictures/zaga-editor.png)
 
@@ -46,8 +46,8 @@ that it does not know the maker. If your antivirus says that it found something,
 write to us under Issues what it said. You can check that your file is the one from this page:
 
 ```
-certutil -hashfile Zaga-0.9.0.msi SHA256
-a7db12c860cb4efd09224cd75eb15ce38e11bcc6d82ab6a662e4b39fb58a34cd
+certutil -hashfile Zaga-0.9.1.msi SHA256
+52a4f35567822d44b40807e81ea9e523b59744c72d842ad59767a7f0f2ac2608
 ```
 
 ## In VS Code
@@ -55,8 +55,8 @@ a7db12c860cb4efd09224cd75eb15ce38e11bcc6d82ab6a662e4b39fb58a34cd
 ![A Zaga program in VS Code, with an explanation of a task](pictures/editor.png)
 
 Install Zaga, then choose **Set up VS Code for Zaga** in the Start menu. If VS Code is not on your computer yet, it asks first and then
-lets Windows get it from Microsoft. By hand: [this add-on](https://github.com/zaga-lang/ZAGA/raw/main/download/zaga-vscode-0.9.0.vsix), and in VS Code
-Extensions, the three dots, *Install from VSIX*.
+lets Windows get it from Microsoft. By hand: [this add-on](https://github.com/zaga-lang/ZAGA/raw/main/download/zaga-vscode-0.9.1.vsix), and in VS Code
+Extensions, the three dots, *Install from VSIX*. A double click on the file does not work: Windows opens it with Visual Studio, which is another program.
 
 ## What it looks like
 
@@ -76,7 +76,7 @@ The whole language is in the [guide](GUIDE.md).
 
 Zaga (စကား) က စကားပြောသလို ရေးရတဲ့ programming language ပါ။ မြန်မာလိုလည်း ရေးလို့ရတယ်။
 
-1. [ဒီမှာ download လုပ်ပါ](https://github.com/zaga-lang/ZAGA/raw/main/download/Zaga-0.9.0.msi)။
+1. [ဒီမှာ download လုပ်ပါ](https://github.com/zaga-lang/ZAGA/raw/main/download/Zaga-0.9.1.msi)။
 2. ဖိုင်ကိုဖွင့်ပြီး **Install** နှိပ်ပါ။
 3. Start menu ဒါမှမဟုတ် desktop ပေါ်က **Zaga Lessons** (သင်ခန်းစာ) ဒါမှမဟုတ် **Zaga Editor** (ရေးဖို့) ကို ဖွင့်ပါ။ Editor ရဲ့ ခလုတ်တွေကို မြန်မာလို ပြောင်းလို့ရတယ် (More → Language)။
 
