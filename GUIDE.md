@@ -220,6 +220,45 @@ say kind(rex), kind(rex, Animal)
 `kind(x, Animal)` is true for animals and for everything that comes from them. The other type may stand in another file:
 `type Cat(name) from zoo.Animal`.
 
+## Kinds, when you want them
+
+A name of a task may say which kind of value it takes, and the task which kind it gives. Zaga then finds a wrong value before the
+program runs when it can see it, and otherwise at the moment it comes:
+
+```zaga
+task pay(amount: number, who: text = "Su") -> number
+  give amount * 2
+end
+say pay(5)
+```
+
+The kinds are `number`, `text`, `list`, `record`, `truth`, `task`, `nothing` and `any`, or the name of a type. They are written
+the same in every language. Nothing has to have a kind: write them where they help, for example in a package that others use.
+
+A type may say which tasks the types that come from it must have. Then none can be made of it, and a type that forgets one is
+a mistake before the program runs. After a comma come more types that only say what must be there:
+
+```zaga
+type Shape
+  must area() -> number
+end
+type Saved
+  must save()
+end
+type Square(side: number) from Shape, Saved
+  task area() -> number
+    give self.side * self.side
+  end
+  task save()
+    give "square {self.side}"
+  end
+end
+task total(shapes: list) -> number
+  give sum(map(shapes, s -> s.area()))
+end
+say total([Square(2), Square(3)]), kind(Square(1), Saved)
+```
+
 ## When something goes wrong
 
 ```zaga
@@ -921,6 +960,8 @@ named `languages` next to your program, and it works.
 | `zaga check` | look for all mistakes without running, and for names that nothing uses |
 | `zaga tidy` | set the indentation right |
 | `zaga debug file.zaga` | go one line at a time and look inside; Zaga Editor does it with buttons |
+| `zaga profile file.zaga` | run it, then say which lines and tasks took the most time |
+| `zaga ask "…" file.zaga` | ask the AI helper about a program, or have it write some; `zaga ai` chooses its service |
 | `zaga build` | make a program that runs on a computer without Zaga |
 | `zaga build file.zaga phone` | make an app for Android phones |
 | `zaga share game.zaga` | let others play with you, on phones too; with `internet` after it, also from far away |
@@ -946,7 +987,10 @@ a `.zaga` file, and `zaga edit hello.zaga` starts it too. It needs no internet a
 - **Line by line** (F10) stops before each line and shows what every name holds; what just changed is marked. **Next line** (F10) goes on by one,
   **Into the task** (F11) also goes into the tasks it calls, and **Go on** (F5) runs to the next stop. Press a line number, or F9, to put a stop there.
   You can also work something out in between, such as `total * 2`.
-- Under **More**: play with friends, run the tests, make a program of its own, add a package, tidy the lines, write the program in
+- F2 gives a name a new one, everywhere in the project where it means the same thing; Shift+F12 lists where a name is used.
+- **Ask AI** (Ctrl+I, under **More**) answers questions about your program and writes Zaga for you, in the language of the window. *Put it in*
+  adds its code where the cursor is. See *The AI helper* below.
+- Under **More**: play with friends, run the tests, see where the time goes, make a program of its own, add a package, tidy the lines, write the program in
   another human language, find and replace, and the language of the window (any of the 27), light or dark, and the size of the letters.
 - What you have not saved is still there when you open the window again.
 
@@ -957,14 +1001,18 @@ a `.zaga` file, and `zaga edit hello.zaga` starts it too. It needs no internet a
 | Ctrl+S, Ctrl+N, Ctrl+O, Ctrl+W | save, new, open, close |
 | Ctrl+F, F8 | find, go to the next mistake |
 | Ctrl+Space, F12 | what can stand here, where it was made |
+| F2, Shift+F12 | a new name, where a name is used |
+| Ctrl+I | ask the AI helper |
 | Ctrl+/, Alt+↑, Alt+↓, Tab | make lines a comment, move them, set them in |
 | Shift+Alt+F | tidy the lines |
 | Ctrl++, Ctrl+- | larger and smaller letters |
 
 ## In VS Code and other editors
 
-For VS Code there is an add-on. It shows all mistakes while you type, completes words, explains them, goes to where something was made, sets
-the lines in, and runs the program with a button or F5. **Set up VS Code for Zaga** in the Start menu, or
+For VS Code there is an add-on. It shows all mistakes while you type, completes words, explains them, goes to where something was made, renames
+(F2), lists where a name is used (Shift+F12), sets the lines in, and runs the program with a button. F5 runs it in VS Code's own debugger:
+put red dots beside the lines where it should stop, then look at every name, go on line by line, into tasks and out of them, and work
+things out in the Debug Console. **Zaga: Ask AI** (Ctrl+Alt+I) asks the AI helper, and **Zaga: Where does the time go?** times the program. **Set up VS Code for Zaga** in the Start menu, or
 
 ```
 zaga vscode
@@ -975,6 +1023,30 @@ the three dots, *Install from VSIX*, and choose the file in the folder `Editor` 
 work: it belongs to VS Code, while Windows opens it with Visual Studio, which is another program. Messages come in the language of the
 program; the setting `zaga.language` chooses another one. Other editors can use `zaga editor` as a language server (LSP, over standard
 input and output).
+
+## Where the time goes
+
+When a program is slow, `zaga profile` runs it and then says which lines took the most time, how often each ran, and how often each task
+was called. A click on a line in Zaga Editor goes there.
+
+```
+zaga profile shop.zaga
+```
+
+The program runs more slowly while it is timed, so look at which lines take the most, not at the seconds.
+
+## The AI helper
+
+The AI helper answers questions about your program, finds what is wrong, and writes Zaga for you. It knows Zaga from this guide, and
+Zaga checks everything it writes before you see it: code with a mistake goes back to it, with the mistake, to be mended.
+
+The thinking is done by a service that you choose: Google Gemini, OpenAI, Ollama on your own computer (free, and nothing leaves the
+computer), or another one that answers in the same way. **Set up the AI helper** in Zaga Editor, or `zaga ai`, asks which one, which
+model and your key. The key stays in a file of your own on this computer. What you ask, and the program it is about, go to that service.
+
+```
+zaga ask "Why does it never stop?" game.zaga
+```
 
 ## An installer for your program
 
