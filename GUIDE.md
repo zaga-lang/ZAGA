@@ -360,8 +360,9 @@ end
 screen.play(draw, press)
 ```
 
-On a computer, `zaga game.zaga` opens the game in a window (outside Windows, in your web browser). Three whole games are in
-`examples/tiffin`, `examples/tiffin3d` and `examples/island`; the last one uses nearly everything below.
+On a computer, `zaga game.zaga` opens the game in a window (outside Windows, in your web browser). Four whole games are in
+`examples/tiffin`, `examples/tiffin3d`, `examples/island` and `examples/truck`; the last two use nearly everything below, and
+several people can play them together.
 
 | `screen` | |
 |---|---|
@@ -376,6 +377,7 @@ On a computer, `zaga game.zaga` opens the game in a window (outside Windows, in 
 | `sound(pitch, seconds, kind)` `sound("jump.mp3", loud)` | kinds: `soft round sharp rough` |
 | `music("song.mp3", loud)` | goes round and round until another one, or `music(nothing)`. `loud` is from 0 to 1. Ask for it in every picture |
 | `keep(name, value)` `kept(name, otherwise)` | remembered after the game is closed |
+| `qr(text, x, y, size)` | a square that the camera of a phone can read, for an address |
 
 In `world`, x goes right, y goes up and z comes towards you. A place is the middle of a thing. A turn is a number of
 degrees, or a list of three. What `screen` draws lies on top, so use it for points and words.
@@ -389,6 +391,7 @@ degrees, or a list of three. What `screen` draws lies on top, so use it for poin
 | `ball(x, y, z, width, height, depth, color, turn)` | |
 | `look("shiny")` | for what follows: `plain`, `shiny`, `soft` (no shadows), `glow` or `glass` (one can see through it) |
 | `picture("bricks.jpg", tile)` | covers the shapes and the land that follow. `tile` is how wide the picture is there; without it, once over each side. `picture(nothing)` ends it |
+| `text(what, x, y, z, size, color)` | words that float there and always face the player, such as a name over a head |
 | `move(x, y, z, turn, work)` | what `work` draws is moved and turned as one thing. `move(x, y, z, turn, size, work)` also makes it larger or smaller |
 
 ### Walking about: keys, controllers and fingers
@@ -457,6 +460,67 @@ goals), `grounded`, `touching` (a list of bodies), `shape`, and `name` and `own`
 may be set when it is made. `world.body(body, color, round)` draws it as it stands; or use its place and `turn` with
 `world.model` or `world.move`.
 
+### Doors, ropes and cars
+
+Two bodies can be fastened together. Give `nothing` instead of one of them to fasten the other to the world.
+
+```zaga
+beam = physics.box(0, 5, 0, 1, 1, 1, {still: true})
+ball = physics.ball(3, 5, 0, 1)
+rope = physics.rope(beam, ball, 3)
+repeat 60 times
+  physics.step(1 / 60)
+end
+say ball.y < 5                       # it swings on its rope
+physics.remove(rope)                 # and now it falls
+```
+
+| `physics` | |
+|---|---|
+| `rope(a, b, long, more)` | keeps them no farther apart than that. It holds the middles, or the places `from` and `to`, seen from each: `{from: [0, 1, 0]}` |
+| `hinge(a, b, x, y, z, way, more)` | a door at that place. `way` is how the hinge lies: `[0, 1, 0]` is upright, and `[0, 0, 1]` lies along z. `from` and `to` are the degrees it may open. `speed`, in degrees a second, and `strong` turn it like a motor; `strong` alone makes it stiff |
+| `pin(a, b, x, y, z, more)` | held at one place and free to turn every way: a chain, an arm, a hanging bridge |
+| `weld(a, b, more)` | the two are one piece |
+| `wheel(car, x, y, z, width, more)` | a wheel under a body, at a place seen from its middle. The car looks along z, so the front wheels have the larger `z` |
+
+Each may come apart: with `{breaks: 900}` it lets go when the pull is more than that. A thing that hangs still pulls with its
+weight times the gravity. Then `broken` is true. A hinge knows its `angle`, and a rope how `long` it is, which your program may change
+to wind it in. Bodies that are fastened do not bump into each other, except those on a rope. `physics.remove` takes a joint or
+a wheel away. `world.rope(rope, thick, color)` draws a rope, hanging down when it is loose.
+
+A car is a body with wheels:
+
+```zaga norun
+screen.open(0, 0, "Car")
+road = physics.box(0, -0.5, 0, 200, 1, 200, {still: true})
+car = physics.box(0, 1, 0, 1.8, 0.7, 4, {weight: 1200})
+front = [physics.wheel(car, -0.8, -0.4, 1.3, 0.8), physics.wheel(car, 0.8, -0.4, 1.3, 0.8)]
+back = [physics.wheel(car, -0.8, -0.4, -1.3, 0.8), physics.wheel(car, 0.8, -0.4, -1.3, 0.8)]
+
+task draw(t)
+  stick = screen.stick()
+  for each w in front
+    w.steer = stick.x * 30
+  end
+  for each w in back
+    w.push = stick.y * 0.6
+  end
+  physics.step(t)
+  world.camera(car.x, 5, car.z - 9, car.x, 1, car.z)
+  world.sky("#6fb4e8", "#e6f0f4", 150)
+  world.body(road, "#8a9a6a")
+  world.body(car, "#d8432f", 0.1)
+  for each w in front + back
+    world.wheel(w)
+  end
+end
+screen.play(draw)
+```
+
+A wheel has `push` (from -1, backwards, to 1), `brake` (0 to 1; at 1 it stands still and slides), `steer` in degrees, `grip` (1.1; less
+on ice), `spring` (1; more is harder), `width`, `thick`, and tells its place `x y z`, its `turn`, whether it is `grounded`, and how much it
+slides, `slip`. `world.wheel(wheel, tyre, rim)` draws it; or put a model of your own at its place and turn.
+
 ### Large worlds
 
 ```zaga norun
@@ -489,6 +553,58 @@ screen.play(draw)
 
 What is behind the player, or farther than the sky, is not painted, and far land gets fewer triangles.
 
+### Playing together
+
+With `online`, several people play in one world. A game says every picture where its own player is, and draws the others.
+
+```zaga norun
+screen.open(0, 0, "Together")
+online.join("meadow")
+me = {x: 0, z: 0, turn: 0}
+
+task draw(t)
+  stick = screen.stick()
+  me.x += stick.x * 5 * t
+  me.z -= stick.y * 5 * t
+  online.share({x: me.x, z: me.z, turn: me.turn})
+  world.camera(me.x, 6, me.z + 10, me.x, 1, me.z - 2)
+  world.sky("#4f97d8", "#dbe7ea", 90)
+  world.box(0, -0.5, 0, 60, 1, 60, "#7fae4e")
+  world.cylinder(me.x, 0.9, me.z, 0.8, 1.8, 0.8, "#d8432f", 0.3)
+  for each p in online.players()
+    world.cylinder(p.x, 0.9, p.z, 0.8, 1.8, 0.8, "#2f7fd8", 0.3)
+    world.text(p.name, p.x, 2.3, p.z)
+  end
+end
+screen.play(draw)
+```
+
+Now run `zaga share game.zaga`. It opens the game, and prints an address and a QR code. Whoever is on the same Wi-Fi opens that
+address on a phone or a computer, needs nothing installed, and is in. Your computer keeps the room, so the others can play as long as it does.
+`zaga share game.zaga internet` also asks your router to let friends from elsewhere in. Not every router does that, and some
+internet providers do not let anybody in; it tells you then. Open it only for people you know, and only while you play. Whoever opens
+the page gets the program and the files it names, so keep no secrets in them.
+
+| `online` | |
+|---|---|
+| `join(room, name, server)` `leave()` | those in the same room meet. Without a name, the page of `zaga share` asks for one. `server` is only needed when the game runs somewhere else: `"192.168.1.5:8090"` |
+| `share(record)` | what the others should know about your player. Call it in every picture |
+| `players()` | the others: `id`, `name` and all they share. Numbers glide from one to the next, and `turn`, `facing` and `tilt` go the shorter way |
+| `tell(record, player)` `news()` | something that happened, for all or for one; and what happened since the last picture: a list with `kind` (`"joined"`, `"left"` or `"told"`), `from`, `name` and `what` |
+| `set(name, value)` `get(name, otherwise)` `add(name, number)` | what everybody shares, such as points or an open gate. Who comes later gets it too |
+| `claim(name)` | the first to claim something gets it: `get(name)` is then the number of that player. So two who grab the same coin do not both have it |
+| `same(name, body)` | this body of `physics` is one and the same for all. Whoever touches it moves it for everybody |
+| `me()` `host()` `state()` `link()` | your number; whether you are the one who should decide things, such as where enemies go; `"alone"`, `"joining"`, `"together"` or `"lost"`; and the address for others, to show with `screen.qr` |
+
+Alone, all of this works too, so a game needs no second way for one player. When the line breaks, it joins again by itself.
+The world should be the same for all: call `math.seed(7)` before `random` makes hills and trees. In a room anybody can say
+anything, so do not use it for secrets or for money.
+
+`zaga rooms` keeps only the rooms, on a server of your own. Games that people have already, made with `zaga build` or on a page of
+yours, meet there when they join with its address.
+
+### One file for everything
+
 `zaga build` puts the models, pictures and sounds that your program names into the finished program. If you put a file name together while
 the program runs, keep that file next to it.
 
@@ -520,6 +636,8 @@ named `languages` next to your program, and it works.
 | `zaga tidy` | set the indentation right |
 | `zaga debug file.zaga` | go one line at a time and look inside |
 | `zaga build` | make a program that runs on a computer without Zaga |
+| `zaga share game.zaga` | let others play with you, on phones too; with `internet` after it, also from far away |
+| `zaga rooms` | keep rooms for games, on a server of your own |
 | `zaga installer` | make an installer for Windows |
 
 ## An installer for your program
@@ -543,7 +661,8 @@ remove it in Settings.
 }
 ```
 
-`files` says where each thing goes, and where it comes from: a file, or a whole folder. Zaga adds an `id`; keep it, for by
+`files` says where each thing goes, and where it comes from: a file, or a whole folder. A shortcut may have words for the program after
+it, `["zaga.exe", "share", "Examples/tea.zaga"]`, and `"Tea Games/Cups"` puts it in a folder of the Start menu. Zaga adds an `id`; keep it, for by
 it the next version replaces the old one. Give each new version a higher number. Windows warns about programs from makers
 it does not know yet, and the installers made here are not signed.
 
@@ -551,6 +670,6 @@ A copy of `zaga.exe` with another name runs the file of that name beside it: `Te
 
 ## What Zaga does not have yet
 
-Joints, wheels and ropes in `physics`, playing together over a network, game consoles (their makers only let licensed
+A meeting place on the internet that is always open (one player's computer or a server of your own keeps the room), game consoles (their makers only let licensed
 studios build for them), using more than one processor for one program, ready-made buttons and forms of its own (use `web.window` for those), and
 calling libraries written in other languages directly (`system.run` can start other programs).
