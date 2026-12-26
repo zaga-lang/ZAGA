@@ -392,9 +392,8 @@ end
 screen.play(draw, press)
 ```
 
-On a computer, `zaga game.zaga` opens the game in a window (outside Windows, in your web browser). Five whole games are in
-`examples`: `tiffin`, `tiffin3d`, `island`, `truck` and `lanterns`; the last three use nearly everything below, and several people
-can play them together. `lanterns` is made with the package `kit`, which has buttons, menus, missions, a small map and more, ready to use.
+On a computer, `zaga game.zaga` opens the game in a window (outside Windows, in your web browser). The package `kit`
+(`zaga add kit`) has buttons, menus, missions, a small map and more, ready to use.
 
 | `screen` | |
 |---|---|
@@ -675,19 +674,48 @@ named `languages` next to your program, and it works.
 | `zaga rooms` | keep rooms for games, on a server of your own |
 | `zaga installer` | make an installer for Windows |
 | `zaga add`, `update`, `remove`, `list`, `find`, `pack` | packages |
-| `zaga editor` | the helper that editors talk to |
+| `zaga edit file.zaga` | Zaga Editor, a window for writing programs |
+| `zaga vscode` | set up Visual Studio Code for Zaga |
+| `zaga editor` | the helper that other editors talk to |
 
-## In an editor
+## Zaga Editor
+
+*Zaga Editor* comes with Zaga: a window of its own for writing programs. It is in the Start menu, it opens when you double-click
+a `.zaga` file, and `zaga edit hello.zaga` starts it too. It needs no internet and no other program.
+
+- **New** makes a program in *My programs*, the folder `Zaga` in your documents. The **+** beside the files makes one in the
+  folder you see. **Open** also has examples; you always get a copy of your own.
+- Mistakes are underlined while you type, words are completed, and resting on a word with the mouse explains it. F12 goes to
+  where something was made. **Words**, on the left, lists everything Zaga knows.
+- **Run** (F5) saves and starts the program. What it says is on the right, and there you answer its questions. A click on a
+  mistake goes to its line. When a file is a part of the program that ran last, the whole program runs again.
+- Under **More**: play with friends, run the tests, make a program of its own, add a package, tidy the lines, write the program in
+  another human language, find and replace, and the language of the window (any of the 27), light or dark, and the size of the letters.
+- What you have not saved is still there when you open the window again.
+
+| Keys | What they do |
+|---|---|
+| F5, Shift+F5 | run, stop |
+| Ctrl+S, Ctrl+N, Ctrl+O, Ctrl+W | save, new, open, close |
+| Ctrl+F, F8 | find, go to the next mistake |
+| Ctrl+Space, F12 | what can stand here, where it was made |
+| Ctrl+/, Alt+↑, Alt+↓, Tab | make lines a comment, move them, set them in |
+| Shift+Alt+F | tidy the lines |
+| Ctrl++, Ctrl+- | larger and smaller letters |
+
+## In VS Code and other editors
 
 For VS Code there is an add-on. It shows all mistakes while you type, completes words, explains them, goes to where something was made, sets
-the lines in, and runs the program with a button or F5. It comes with Zaga, in the folder `Editor` beside `zaga.exe`:
+the lines in, and runs the program with a button or F5. **Set up VS Code for Zaga** in the Start menu, or
 
 ```
-code --install-extension "%LOCALAPPDATA%\Programs\Zaga\Editor\zaga-vscode-0.8.0.vsix"
+zaga vscode
 ```
 
-Or in VS Code: Extensions, the three dots, *Install from VSIX*. Messages come in the language of the program; the setting `zaga.language`
-chooses another one. Other editors can use `zaga editor` as a language server (LSP, over standard input and output).
+adds it. When VS Code is not on the computer yet, it asks first and then lets Windows get it from Microsoft. By hand: in VS Code, Extensions,
+the three dots, *Install from VSIX*, and choose the file in the folder `Editor` beside `zaga.exe`. Messages come in the language of the
+program; the setting `zaga.language` chooses another one. Other editors can use `zaga editor` as a language server (LSP, over standard
+input and output).
 
 ## An installer for your program
 
@@ -711,9 +739,12 @@ remove it in Settings.
 ```
 
 `files` says where each thing goes, and where it comes from: a file, or a whole folder. A shortcut may have words for the program after
-it, `["zaga.exe", "share", "Examples/tea.zaga"]`, and `"Tea Games/Cups"` puts it in a folder of the Start menu. Zaga adds an `id`; keep it, for by
+it, `["zaga.exe", "share", "tea.zaga"]`, and `"Tea Games/Cups"` puts it in a folder of the Start menu. Zaga adds an `id`; keep it, for by
 it the next version replaces the old one. Give each new version a higher number. Windows warns about programs from makers
 it does not know yet, and the installers made here are not signed.
+
+`"opens": {"tea": "Tea Shop.exe"}` makes files that end in `.tea` open with your program on a double click. It finds the name of the file in
+`system.args()`.
 
 A copy of `zaga.exe` with another name runs the file of that name beside it: `Tea Shop.exe` runs `Tea Shop.zaga`.
 
