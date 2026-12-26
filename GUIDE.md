@@ -360,19 +360,21 @@ end
 screen.play(draw, press)
 ```
 
-On a computer, `zaga game.zaga` opens the game in a window (outside Windows, in your web browser). Two whole games are in `examples/tiffin` and
-`examples/tiffin3d`.
+On a computer, `zaga game.zaga` opens the game in a window (outside Windows, in your web browser). Three whole games are in
+`examples/tiffin`, `examples/tiffin3d` and `examples/island`; the last one uses nearly everything below.
 
 | `screen` | |
 |---|---|
-| `open(width, height, title)` | a height of 0 means as tall as there is room for; `size()` gives `width` and `height` |
+| `open(width, height, title)` | 0 means as wide, or as tall, as there is room for; with two 0s the game fills the window and its shorter side is 360. `size()` gives `width` and `height` |
 | `clear(color, color2)` | paint everything, from the first color at the top to the second at the bottom |
 | `box(x, y, width, height, color, round)` `circle(x, y, r, color)` `oval(x, y, width, height, color)` | |
 | `line(x, y, x2, y2, color, thick)` `shape([[x, y], ...], color)` `text(what, x, y, size, color, "center")` | |
 | `turn(degrees, x, y, work)` | what `work` draws is turned around that place |
 | `mix(color, color2, part)` | a color in between; 0.5 is half way |
-| `held("left")` `finger()` | which key is down (`left right up down space enter`), and where the finger is, or nothing |
-| `sound(pitch, seconds, kind)` | kinds: `soft round sharp rough` |
+| `picture("tree.png", x, y, width, height, part)` | `part` takes a piece out of a larger picture: `[x, y, width, height]` |
+| `held("left")` `finger()` | which key is down (`left right up down space enter shift ctrl tab`, `a` to `z`, `0` to `9`), and where the finger is, or nothing |
+| `sound(pitch, seconds, kind)` `sound("jump.mp3", loud)` | kinds: `soft round sharp rough` |
+| `music("song.mp3", loud)` | goes round and round until another one, or `music(nothing)`. `loud` is from 0 to 1. Ask for it in every picture |
 | `keep(name, value)` `kept(name, otherwise)` | remembered after the game is closed |
 
 In `world`, x goes right, y goes up and z comes towards you. A place is the middle of a thing. A turn is a number of
@@ -385,8 +387,110 @@ degrees, or a list of three. What `screen` draws lies on top, so use it for poin
 | `box` `cylinder` `(x, y, z, width, height, depth, color, round, turn)` | |
 | `cone(x, y, z, width, height, depth, color, top, turn)` | `top` is how wide it is there: 0 is a point |
 | `ball(x, y, z, width, height, depth, color, turn)` | |
-| `look("shiny")` | for what follows: `plain`, `shiny`, `soft` (no shadows) or `glow` |
-| `move(x, y, z, turn, work)` | what `work` draws is moved and turned as one thing |
+| `look("shiny")` | for what follows: `plain`, `shiny`, `soft` (no shadows), `glow` or `glass` (one can see through it) |
+| `picture("bricks.jpg", tile)` | covers the shapes and the land that follow. `tile` is how wide the picture is there; without it, once over each side. `picture(nothing)` ends it |
+| `move(x, y, z, turn, work)` | what `work` draws is moved and turned as one thing. `move(x, y, z, turn, size, work)` also makes it larger or smaller |
+
+### Walking about: keys, controllers and fingers
+
+`screen.stick()` says where the player wants to go, as `x` and `y` from -1 to 1. It hears the W A S D keys, the arrows, the
+left stick of a game controller, and on a phone a thumb on the left of the screen. `screen.look()` says how many degrees
+the player looked around since the last picture, with the mouse, the right stick, or a finger on the right. So one game
+works everywhere. `screen.stick("right")` is the right stick alone, and `screen.touch()` is true on a phone.
+
+The buttons of a controller act as keys: A is `space`, B `shift`, X `e`, Y `q`, the right shoulder `enter`, the left one
+`ctrl`, and the cross the arrows.
+
+### Models from Blender
+
+Make the model in Blender, or take one that you may use, and save it with File, Export, glTF 2.0, as `.glb`. Keep it next to
+your program.
+
+```zaga norun
+screen.open(0, 0, "Fox")
+clock = 0
+task draw(t)
+  clock += t
+  world.camera(0, 2, 6, 0, 1, 0)
+  world.model("fox.glb", 0, 0, 0, 1, 45, "Run", clock)
+end
+screen.play(draw)
+```
+
+| `world` | |
+|---|---|
+| `model(file, x, y, z, size, turn, move, time, color)` | all after `z` may be left out. The place is the point that Blender calls the origin, for people best between the feet |
+| `about(file)` | its `width`, `height` and `depth`, its middle `x y z`, and `moves`: a record with the name and the seconds of each |
+
+A `move` is what Blender calls an action. It starts again when `time` is over its end; to do it once, give
+`min(time, length)`. A list goes from one move to another: `["Walk", "Run", 0.3]` is mostly walking. Colors, pictures, bumps,
+shine and bones come from the file. Shape keys do not, and neither do files with compression.
+
+### Things that fall, bump and roll
+
+`physics` keeps bodies. Each has a place and a speed, which your program may read and change; `physics.step(t)` moves them on.
+
+```zaga
+floor = physics.box(0, -0.5, 0, 20, 1, 20, {still: true})
+ball = physics.ball(0, 5, 0, 1, {bounce: 0.5})
+repeat 300 times
+  physics.step(1 / 60)
+end
+say round(ball.y, 1)
+say floor in ball.touching
+```
+
+| `physics` | |
+|---|---|
+| `box(x, y, z, width, height, depth, more)` `ball(x, y, z, width, more)` `cylinder(x, y, z, width, height, more)` | |
+| `person(x, y, z, width, height, more)` | never falls over, stands on slopes and walks up stairs. Set its `vx` and `vz` before each step, and `vy` to jump |
+| `model(file, x, y, z, size, turn)` | a model to walk on and bump into, just as it looks. It stays where it is |
+| `ground(land)` | the same for land |
+| `step(t)` `gravity(20)` `remove(body)` `clear()` `bodies()` | gravity is 20 unless you change it; on the real Earth it is 9.8, which feels slow in a game |
+| `push(body, x, y, z)` | a shove: heavy things move less |
+| `ray(x, y, z, x2, y2, z2, not)` | the first thing between two places: `body`, `x y z`, how `far`, and `facing`; or nothing. It looks through the body `not` |
+| `near(x, y, z, far)` | the bodies that are so close |
+
+A body has `x y z`, the speeds `vx vy vz`, `turn` and `spin` (three degrees each), `width height depth`, `weight`, `bounce` and
+`grip` (0 to 1), `still` (nothing moves it but your program), `ghost` (it touches but does not stop anything, for coins and
+goals), `grounded`, `touching` (a list of bodies), `shape`, and `name` and `own` for whatever you want to remember with it. All of them
+may be set when it is made. `world.body(body, color, round)` draws it as it stands; or use its place and `turn` with
+`world.model` or `world.move`.
+
+### Large worlds
+
+```zaga norun
+land = world.land(300, 300, (x, z) -> world.noise(x / 40, z / 40) * 8, "#7fae4e")
+physics.ground(land)
+task trees()
+  repeat 500 times
+    x = random(-140, 140)
+    z = random(-140, 140)
+    world.model("tree.glb", x, world.height(land, x, z), z)
+  end
+end
+forest = world.keep(trees)
+task draw(t)
+  world.camera(0, 14, 20, 0, 8, 0)
+  world.sky("#3f8fd6", "#cfe6ee", 200)
+  world.ground(land)
+  world.show(forest)
+end
+screen.play(draw)
+```
+
+| `world` | |
+|---|---|
+| `land(width, depth, height, color, step)` | `height` is a task that gets `x` and `z`; `color` is a color, or a task that gets `x`, `z` and the height. They are asked for once, every `step` |
+| `ground(land)` `height(land, x, z)` | paint it, and how high it is somewhere |
+| `keep(work)` `show(kept)` | `work` draws once; showing it costs next to nothing, so everything that stands still belongs in there |
+| `noise(x, z, detail, seed)` | from -1 to 1, changing gently: hills, clouds, patches of grass |
+| `way(turn, far)` `toward(x, z)` `steer(now, wanted, most)` | from a direction to a place, from a place to a direction, and from one direction to another by the shorter way |
+
+What is behind the player, or farther than the sky, is not painted, and far land gets fewer triangles.
+
+`zaga build` puts the models, pictures and sounds that your program names into the finished program. If you put a file name together while
+the program runs, keep that file next to it.
 
 ## In any human language
 
@@ -447,5 +551,6 @@ A copy of `zaga.exe` with another name runs the file of that name beside it: `Te
 
 ## What Zaga does not have yet
 
-Using more than one processor for one program, ready-made buttons and forms of its own (use `web.window` for those), and
+Joints, wheels and ropes in `physics`, playing together over a network, game consoles (their makers only let licensed
+studios build for them), using more than one processor for one program, ready-made buttons and forms of its own (use `web.window` for those), and
 calling libraries written in other languages directly (`system.run` can start other programs).

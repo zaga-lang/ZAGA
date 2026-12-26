@@ -5,7 +5,7 @@
 A small programming language that reads like plain words, with lessons that start from zero.
 You can write it in English, or in 26 other human languages.
 
-**[Download for Windows](https://github.com/zaga-lang/ZAGA/raw/main/download/Zaga-0.5.1.msi)** (version 0.5.1, 18 MB, 64-bit)
+**[Download for Windows](https://github.com/zaga-lang/ZAGA/raw/main/download/Zaga-0.6.0.msi)** (version 0.6.0, 20 MB, 64-bit)
 
 > This is a first test version. The installer has not been tested on Windows yet. If something does not work, please
 > tell us under [Issues](https://github.com/zaga-lang/ZAGA/issues).
@@ -17,6 +17,10 @@ You can write it in English, or in 26 other human languages.
 - **Zaga Lessons**: a program with 26 lessons, from the first word to hard tests. It opens in its own window and works
   without the internet. Explanations come in 12 languages, and programs can be written in 27.
 - **Zaga**: the language itself, with a guide and examples. Type `zaga` in a terminal, or open it from the Start menu.
+- **Games in 2D and 3D**: models from Blender with their moves, physics, large worlds, music, keyboard, mouse, touch and
+  game controllers. Three whole games are among the examples.
+
+![Mango Island, a game written in Zaga](pictures/island.jpg)
 
 ## How to install
 
@@ -31,8 +35,8 @@ that it does not know the maker. If your antivirus says that it found something,
 write to us under Issues what it said. You can check that your file is the one from this page:
 
 ```
-certutil -hashfile Zaga-0.5.1.msi SHA256
-984100dacbbac02b7b83914a7928b0eed364b53e510cbda39c03cd387b985e7d
+certutil -hashfile Zaga-0.6.0.msi SHA256
+a65e7e37449acc3bed464382f5985c81c5726b09d57f3971a60404c2c8f84b8c
 ```
 
 ## What it looks like
@@ -53,7 +57,7 @@ The whole language is in the [guide](GUIDE.md).
 
 Zaga (စကား) က စကားပြောသလို ရေးရတဲ့ programming language ပါ။ မြန်မာလိုလည်း ရေးလို့ရတယ်။
 
-1. [ဒီမှာ download လုပ်ပါ](https://github.com/zaga-lang/ZAGA/raw/main/download/Zaga-0.5.1.msi)။
+1. [ဒီမှာ download လုပ်ပါ](https://github.com/zaga-lang/ZAGA/raw/main/download/Zaga-0.6.0.msi)။
 2. ဖိုင်ကိုဖွင့်ပြီး **Install** နှိပ်ပါ။
 3. Start menu ဒါမှမဟုတ် desktop ပေါ်က **Zaga Lessons** ကို ဖွင့်ပါ။
 
