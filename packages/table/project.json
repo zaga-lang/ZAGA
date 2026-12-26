@@ -1,0 +1,5 @@
+{
+  "name": "table",
+  "version": "0.1.0",
+  "about": "Work with tables of data: read CSV, Excel and JSON, keep the rows you want, sort, add columns, group and total, join two tables, fill what is missing, sum up, show and save"
+}

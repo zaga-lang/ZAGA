@@ -1,0 +1,49 @@
+use "../main" as table
+
+sales = table.of([{shop: "A", item: "tea", price: 500, cups: 3}, {shop: "B", item: "coffee", price: 1200, cups: 1}, {shop: "A", item: "coffee", price: 1100, cups: 2}, {shop: "B", item: "tea", price: 450, cups: ""}])
+
+test "keep, pick, sort, add"
+  check sales.where(r -> r.price > 600).count() = 2
+  check sales.pick(["item", "price"]).names = ["item", "price"]
+  check sales.sort("price").column("price") = [450, 500, 1100, 1200]
+  check sales.sort("price", "down").first(1).rows[1].item = "coffee"
+  check sales.sort(["shop", "price"]).column("price") = [500, 1100, 450, 1200]
+  t = sales.fill("cups", 0).add("total", r -> r.price * r.cups)
+  check t.column("total") = [1500, 1200, 2200, 0]
+  check t.names[-1] = "total"
+  check sales.drop("cups").names = ["shop", "item", "price"]
+  check sales.rename("cups", "count").names[4] = "count"
+end
+
+test "group and sums"
+  g = sales.fill("cups", 0).group("shop", {cups: ["sum", "cups"], n: ["count"], top: ["max", "price"]})
+  check g.rows = [{shop: "A", cups: 5, n: 2, top: 1100}, {shop: "B", cups: 1, n: 2, top: 1200}]
+  check sales.sum("price") = 3250 and sales.average("cups") = 2 and sales.max("price") = 1200
+  check sales.unique("item") = ["tea", "coffee"]
+  check sales.describe().column("column") = ["price", "cups"]
+end
+
+test "join"
+  shops = table.of([{shop: "A", town: "Yangon"}, {shop: "C", town: "Tokyo"}])
+  j = sales.join(shops, "shop")
+  check j.count() = 2 and j.rows[1].town = "Yangon"
+  check sales.join(shops, "shop", "left").count() = 4
+end
+
+test "files and text"
+  sales.save("s.csv")
+  back = table.read("s.csv")
+  check back.count() = 4 and back.rows[2].price = 1200
+  sales.save("s.xlsx")
+  check table.read("s.xlsx").column("item") = ["tea", "coffee", "coffee", "tea"]
+  file.delete("s.csv")
+  file.delete("s.xlsx")
+  lines = split(sales.first(2).text(), "\n")
+  check lines[1] = "shop  item    price  cups" and lines[3] = "A     tea       500     3"
+  try
+    sales.column("milk")
+    check false
+  catch e
+    check "milk" in e.message
+  end
+end

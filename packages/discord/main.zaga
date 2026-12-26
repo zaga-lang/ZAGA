@@ -1,0 +1,132 @@
+# Discord bots.
+#   use "discord"
+#   bot = discord.new(file.read("discord-token.txt"))
+#   bot.run(m -> if m.text = "!ping" then "pong" else nothing)
+# The token comes from the Discord Developer Portal. Keep it in a file of its own, never in the program itself.
+# Works from Zaga 1.0 on.
+
+# Servers, their messages, private messages, and what the messages say
+_intents = 1 + 512 + 4096 + 32768
+
+type Bot(_token: text, base: text, gateway: text, stopped: truth, seq: any, user: any)
+  # Who the bot is: id, name.
+  task me() -> record
+    u = _rest(self, "GET", "/users/@me", nothing)
+    give {id: u.id, name: u.username}
+  end
+  # Sends a message to a channel. what is text, or a record with text and maybe reply (the id of a message to answer).
+  task send(channel: any, what: any) -> record
+    w = if kind(what) = "record" then what else {text: "{what}"}
+    body = {content: get(w, "text", "")}
+    if get(w, "reply", nothing) != nothing then body.message_reference = {message_id: "{w.reply}"}
+    give _rest(self, "POST", "/channels/{channel}/messages", body)
+  end
+  # Answers every message with what answer gives back for it: text, a record as for send, or nothing for no answer.
+  # Goes on for ever, until answer calls stop(); after a lost line it comes back by itself.
+  task run(answer: task)
+    self.stopped = false
+    while not self.stopped
+      try
+        _session(self, answer)
+      catch e
+        say "discord: " + replace(e.message, self._token, "(token)")
+        if get(e, "status", 0) = 401 then fail "Discord does not know this token"
+        time.wait(5)
+      end
+    end
+  end
+  task stop()
+    self.stopped = true
+  end
+  # What run does with one text from the gateway: gives the message as a record when it is one that answer should see,
+  # and otherwise nothing. For a loop of your own.
+  task handle(text: text) -> any
+    p = json.read(text)
+    if get(p, "s", nothing) != nothing then self.seq = p.s
+    if p.op != 0 then give nothing
+    if p.t = "READY" then self.user = p.d.user.id
+    if p.t != "MESSAGE_CREATE" then give nothing
+    d = p.d
+    a = d.author
+    if get(a, "bot", false) or a.id = self.user then give nothing
+    name = get(a, "global_name", nothing)
+    if name = nothing then name = a.username
+    give {channel: d.channel_id, id: d.id, text: get(d, "content", ""), name: name, user: a.username, from: a.id, server: get(d, "guild_id", nothing), message: d}
+  end
+end
+
+# A bot with its token. settings may have base (another address of the API) and gateway.
+task new(token: text, settings: record = {}) -> Bot
+  t = trim(token)
+  if length(t) < 50 or " " in t then fail "This does not look like a bot token from the Discord Developer Portal"
+  give Bot(t, get(settings, "base", "https://discord.com/api/v10"), get(settings, "gateway", ""), false, nothing, nothing)
+end
+
+# Sends a message through a webhook: no bot needed. The address comes from the settings of a channel, under Integrations.
+task hook(address: text, what: any, name: text = "") -> any
+  w = if kind(what) = "record" then what else {text: "{what}"}
+  body = {content: get(w, "text", "")}
+  if name != "" then body.username = name
+  r = web.fetch({method: "POST", url: trim(address), body: body})
+  if r.status >= 400 then fail {message: "The webhook answered with {r.status}", status: r.status}
+  give nothing
+end
+
+task _rest(b: Bot, method: text, path: text, body: any) -> any
+  for try_no from 1 to 3
+    r = nothing
+    try
+      r = web.fetch({method: method, url: b.base + path, body: body, headers: {Authorization: "Bot " + b._token, "User-Agent": "DiscordBot (zaga, 0.1)"}})
+    catch e
+      fail {message: replace(e.message, b._token, "(token)"), status: 0}
+    end
+    answer = nothing
+    try
+      answer = json.read(r.text)
+    catch e
+      answer = {}
+    end
+    if r.status = 429 and try_no < 3
+      time.wait(min(get(answer, "retry_after", 1), 30))
+      skip
+    end
+    if r.status >= 400 then fail {message: "Discord answered {method} {path} with {r.status}: " + get(answer, "message", ""), status: r.status}
+    give answer
+  end
+end
+
+task _session(b: Bot, answer: task)
+  address = b.gateway
+  if address = "" then address = _rest(b, "GET", "/gateway/bot", nothing).url
+  line = web.socket(address + (if "?" in address then "&" else "/?") + "v=10&encoding=json")
+  hello = json.read(line.next(30))
+  every = hello.d.heartbeat_interval / 1000
+  line.send({op: 2, d: {token: b._token, intents: _intents, properties: {os: system.name(), browser: "zaga", device: "zaga"}}})
+  due = time.running() + every * random(0.2, 0.9)
+  while not b.stopped
+    left = due - time.running()
+    if left <= 0
+      line.send({op: 1, d: b.seq})
+      due = time.running() + every
+      skip
+    end
+    t = line.next(left)
+    if t = nothing then skip
+    op = json.read(t).op
+    if op = 1 then line.send({op: 1, d: b.seq})
+    if op = 7 or op = 9
+      line.close()
+      time.wait(if op = 9 then random(1, 5) else 0)
+      give
+    end
+    m = b.handle(t)
+    if m = nothing then skip
+    try
+      reply = answer(m)
+      if reply != nothing then b.send(m.channel, reply)
+    catch e
+      say "discord: answering {m.text}: " + replace(e.message, b._token, "(token)")
+    end
+  end
+  line.close()
+end

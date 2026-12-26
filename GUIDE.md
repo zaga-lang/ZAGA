@@ -2,6 +2,9 @@
 
 Every example here can be pasted into a file ending in `.zaga` and run with `zaga file.zaga`.
 
+**Zaga 1.0 makes a promise:** a program that runs on 1.0 runs, with the same results, on every 1.x. New words and tools may
+come, but none of what is here goes away or changes its meaning. [SPEC.md](SPEC.md) describes every rule exactly.
+
 On Windows, open the installer. On macOS and Linux, write this in a terminal; it installs Zaga for you only:
 
 ```
@@ -376,7 +379,7 @@ many cores to use. For very small things the copying takes longer than the work,
 `zaga new shop` makes a folder with a `project.json`, a `main.zaga` and a `tests` folder.
 
 - `use "stock"` brings in `stock.zaga` as `stock`. `use "stock" as s` gives it another name.
-- Names starting with `_` stay private to their file.
+- Names starting with `_` stay private to their file. A value of a type that starts with `_`, such as `_key`, is not shown by `say`.
 
 Tests live in files ending in `_test.zaga`:
 
@@ -409,7 +412,7 @@ zaga add kit
 
 Then it is there like a file of your own: `use "kit"`. Every public project on GitHub that holds Zaga files works too.
 
-Four packages come with Zaga, and need no internet to be added:
+These packages come with Zaga, and need no internet to be added:
 
 | | |
 |---|---|
@@ -420,6 +423,25 @@ Four packages come with Zaga, and need no internet to be added:
 | `api` | talks to services on the web that answer in JSON: a key, get and post, tries again when busy, page by page |
 | `cli` | programs for the command line: options such as `--name Su --loud`, the help, and asking with a default |
 | `log` | writes down what a program does, with the time and how much it matters, on the screen or in a file |
+| `table` | tables of data: read CSV, Excel and JSON, keep rows, sort, add columns, group and total, join, save |
+| `chart` | charts as pictures: bars, lines and points, saved as SVG or as a web page |
+| `telegram` | Telegram bots: answers, buttons and pictures, with a token from BotFather |
+| `discord` | Discord bots that answer messages, and messages through a webhook |
+
+```zaga norun
+use "table"
+use "chart"
+t = table.read("sales.csv")
+shops = t.where(r -> r.price > 1000).group("shop", {total: ["sum", "price"]}).sort("total", "down")
+shops.show()
+chart.bars(shops.rows, "shop", "total", {title: "Sales"}).save("sales.svg")
+```
+
+```zaga norun
+use "telegram"
+bot = telegram.new(file.read("token.txt"))               # the token stays in a file of its own
+bot.run(m -> if m.text = "/start" then {text: "Hello {m.name}!", buttons: ["Tea", "Coffee"]} else "You wrote: {m.text}")
+```
 
 ```zaga norun
 use "ai"
@@ -456,7 +478,7 @@ make one file of it with `zaga pack`.
 
 | For | Tasks |
 |---|---|
-| numbers | `format(n, digits)` for 1,234.50 `round(n, digits)` `floor` `ceil` `abs` `sqrt` `random(a, b)` `max` `min` `sum` |
+| numbers | `format(n, digits)` for 1,234.50 `round(n, digits)` `floor` `ceil` `abs` `sqrt` `random(a, b)` (whole numbers; `random(0.5, 1.5)` any number between) `max` `min` `sum` |
 | lists | `length` `sort(list, by)` `reverse` `map` `filter` `find` `reduce(list, start, task)` `range(a, b, step)` `slice(list, from, to)` `insert(list, place, item)` `unique` `position` `group(list, by)` |
 | records | `keys` `values` `get(record, name, otherwise)` |
 | text | `join(list, between)` `split(text, at)` `upper` `lower` `trim` `replace(text, old, new)` `starts` `ends` `pad(text, width)` `code` `letter` |
@@ -504,7 +526,7 @@ file.delete("shop.data")
 | `mail` | `send` |
 | `zip` | `pack` `unpack` `list` |
 | `window` | a window with buttons and fields: see below |
-| `web` | `get` `post` `fetch` `save` `serve` `window` `escape` `encode` `form` `to64` `from64` |
+| `web` | `get` `post` `fetch` `save` `serve` `socket` `window` `escape` `encode` `form` `to64` `from64` |
 | `crypto` | `hash` `sign` `same` `random` |
 | `system` | `args` `env` `run` `open` `exit` `name` `folder` |
 | `library` | `open` `room`: libraries written in other languages |
@@ -529,6 +551,16 @@ task answer(request)
   give {status: 404, text: "Not here"}
 end
 web.serve(8080, answer)
+```
+
+`web.socket` opens a line to a service that stays open both ways, for chats, live prices or game servers. `next(5)` waits up to five
+seconds for the next text and gives nothing when none came; a record sent goes as JSON:
+
+```zaga norun
+line = web.socket("wss://example.com/live")
+line.send({hello: "there"})
+say line.next(5)
+line.close()
 ```
 
 Always put `web.escape( )` around anything a visitor typed. `web.serve(8080, answer, "everyone")` also lets other

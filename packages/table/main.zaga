@@ -1,0 +1,299 @@
+# Tables of data: rows of records with the same names.
+#   use "table"
+#   t = table.read("sales.csv")
+#   t.where(r -> r.price > 1000).sort("price", "down").first(5).show()
+# Works from Zaga 1.0 on.
+
+type Table(rows: list, names: list)
+  # The rows for which keep gives true.
+  task where(keep: task) -> Table
+    give Table(filter(self.rows, keep), self.names)
+  end
+  # Only these columns, in this order.
+  task pick(names: any) -> Table
+    ns = _list(names)
+    for each n in ns
+      _has(self, n)
+    end
+    give Table(map(self.rows, r -> _only(r, ns)), ns)
+  end
+  # Without these columns.
+  task drop(names: any) -> Table
+    gone = _list(names)
+    give self.pick(filter(self.names, n -> not (n in gone)))
+  end
+  # Sorted by a column, or by several: the first decides, the next where it is the same. how is "up" or "down".
+  task sort(columns: any, how: text = "up") -> Table
+    rows = self.rows
+    ns = reverse(_list(columns))
+    for each n in ns
+      _has(self, n)
+      rows = sort(rows, r -> _key(r[n]))
+      if how = "down" then rows = reverse(rows)
+    end
+    give Table(rows, self.names)
+  end
+  # A new column: make works it out from each row.
+  task add(name: text, make: task) -> Table
+    rows = []
+    for each r in self.rows
+      x = _copy(r)
+      x[name] = make(r)
+      add x to rows
+    end
+    ns = self.names
+    if not (name in ns) then ns = ns + [name]
+    give Table(rows, ns)
+  end
+  task rename(old: text, new: text) -> Table
+    _has(self, old)
+    rows = map(self.rows, r -> _renamed(r, old, new))
+    give Table(rows, map(self.names, n -> if n = old then new else n))
+  end
+  # One row for each value of the columns, with totals. sums says how: {total: ["sum", "price"], cups: ["count"]}.
+  # The ways are sum, count, average, min, max, first, last and list.
+  task group(columns: any, sums: record) -> Table
+    ns = _list(columns)
+    for each n in ns
+      _has(self, n)
+    end
+    groups = {}
+    order = []
+    for each r in self.rows
+      k = join(map(ns, n -> "{r[n]}"), "\u001f")
+      if not (k in groups)
+        groups[k] = []
+        add k to order
+      end
+      add r to groups[k]
+    end
+    out = []
+    for each k in order
+      rows = groups[k]
+      x = _only(rows[1], ns)
+      for each name, how in sums
+        x[name] = _sum(self, rows, how)
+      end
+      add x to out
+    end
+    give Table(out, ns + keys(sums))
+  end
+  # The rows of both tables that have the same value in the column on. With how "left", rows of this table without a
+  # partner stay too, with nothing in the other's columns.
+  task join(other: Table, on: text, how: text = "inner") -> Table
+    _has(self, on)
+    _has(other, on)
+    partners = {}
+    for each r in other.rows
+      k = "{r[on]}"
+      if not (k in partners) then partners[k] = []
+      add r to partners[k]
+    end
+    more = filter(other.names, n -> n != on and not (n in self.names))
+    out = []
+    for each r in self.rows
+      k = "{r[on]}"
+      if k in partners
+        for each o in partners[k]
+          x = _copy(r)
+          for each n in more
+            x[n] = o[n]
+          end
+          add x to out
+        end
+      else if how = "left"
+        x = _copy(r)
+        for each n in more
+          x[n] = nothing
+        end
+        add x to out
+      end
+    end
+    give Table(out, self.names + more)
+  end
+  # Puts value where a column is empty or missing.
+  task fill(name: text, value: any) -> Table
+    rows = []
+    for each r in self.rows
+      x = _copy(r)
+      if _empty(get(x, name, nothing)) then x[name] = value
+      add x to rows
+    end
+    ns = self.names
+    if not (name in ns) then ns = ns + [name]
+    give Table(rows, ns)
+  end
+  task first(n: number = 5) -> Table
+    give Table(slice(self.rows, 1, min(n, length(self.rows))), self.names)
+  end
+  task last(n: number = 5) -> Table
+    c = length(self.rows)
+    give Table(slice(self.rows, max(1, c - n + 1), c), self.names)
+  end
+  # All the values of a column, as a list.
+  task column(name: text) -> list
+    _has(self, name)
+    give map(self.rows, r -> r[name])
+  end
+  task unique(name: text) -> list
+    give unique(self.column(name))
+  end
+  task count() -> number
+    give length(self.rows)
+  end
+  task sum(name: text) -> number
+    give sum(_numbers(self.column(name)))
+  end
+  task average(name: text) -> any
+    l = _numbers(self.column(name))
+    if length(l) = 0 then give nothing
+    give sum(l) / length(l)
+  end
+  task max(name: text) -> any
+    l = _numbers(self.column(name))
+    give if length(l) = 0 then nothing else max(l)
+  end
+  task min(name: text) -> any
+    l = _numbers(self.column(name))
+    give if length(l) = 0 then nothing else min(l)
+  end
+  # For each column with numbers: how many, the average, the smallest and the largest.
+  task describe() -> Table
+    out = []
+    for each n in self.names
+      l = _numbers(self.column(n))
+      if length(l) = 0 then skip
+      add {column: n, count: length(l), average: round(sum(l) / length(l), 4), min: min(l), max: max(l)} to out
+    end
+    give Table(out, ["column", "count", "average", "min", "max"])
+  end
+  # The table as text, with the columns in line.
+  task text(most: number = 20) -> text
+    shown = slice(self.rows, 1, min(most, length(self.rows)))
+    widths = map(self.names, n -> length("{n}"))
+    for each r in shown
+      for i from 1 to length(self.names)
+        widths[i] = max(widths[i], length(_cell(get(r, self.names[i], nothing))))
+      end
+    end
+    lines = [join(map(range(1, length(self.names)), i -> pad("{self.names[i]}", -widths[i])), "  ")]
+    add join(map(widths, w -> pad("", -w, "-")), "  ") to lines
+    for each r in shown
+      cells = []
+      for i from 1 to length(self.names)
+        v = get(r, self.names[i], nothing)
+        c = _cell(v)
+        add (if kind(v) = "number" then pad(c, widths[i]) else pad(c, -widths[i])) to cells
+      end
+      add join(cells, "  ") to lines
+    end
+    if length(self.rows) > most then add "… {length(self.rows) - most} more rows" to lines
+    give join(lines, "\n")
+  end
+  task show(most: number = 20)
+    say self.text(most)
+  end
+  # Saves it as .csv, .xlsx or .json.
+  task save(path: text)
+    p = lower(path)
+    rows = map(self.rows, r -> _ordered(r, self.names))
+    if ends(p, ".xlsx")
+      excel.write(path, rows)
+    else if ends(p, ".json")
+      file.write(path, json.write(rows))
+    else
+      file.write(path, csv.write(rows))
+    end
+  end
+end
+
+# A table of a list of records. The names are those of the first row, then any new ones of the others.
+task of(rows: list) -> Table
+  names = []
+  for each r in rows
+    for each k in keys(r)
+      if not (k in names) then add k to names
+    end
+  end
+  give Table(rows, names)
+end
+
+# Reads a .csv, .xlsx or .json file. Text with commas and line breaks is read as CSV too.
+task read(path: text) -> Table
+  p = lower(path)
+  if ends(p, ".xlsx") then give of(excel.read(path))
+  if ends(p, ".json") then give of(json.read(file.read(path)))
+  if ends(p, ".csv") or ends(p, ".txt") then give of(csv.read(file.read(path)))
+  if "\n" in path then give of(csv.read(path))
+  fail "table.read reads .csv, .xlsx and .json files: {path}"
+end
+
+task _list(x: any) -> list
+  give if kind(x) = "list" then x else [x]
+end
+task _has(t: Table, name: text)
+  if not (name in t.names) then fail "The table has no column {name}. It has: {join(t.names, ", ")}"
+end
+task _only(r: record, names: list) -> record
+  x = {}
+  for each n in names
+    x[n] = get(r, n, nothing)
+  end
+  give x
+end
+task _copy(r: record) -> record
+  x = {}
+  for each k, v in r
+    x[k] = v
+  end
+  give x
+end
+task _renamed(r: record, old: text, new: text) -> record
+  x = {}
+  for each k, v in r
+    x[if k = old then new else k] = v
+  end
+  give x
+end
+task _ordered(r: record, names: list) -> record
+  x = {}
+  for each n in names
+    x[n] = get(r, n, "")
+  end
+  give x
+end
+task _empty(v: any) -> truth
+  give v = nothing or v = ""
+end
+task _numbers(l: list) -> list
+  give filter(l, v -> kind(v) = "number")
+end
+# Numbers before texts, empty ones last, so that a column of both still sorts.
+task _key(v: any) -> any
+  if kind(v) = "number" then give v
+  if _empty(v) then give "\uffff"
+  give "{v}"
+end
+task _cell(v: any) -> text
+  if v = nothing then give ""
+  if kind(v) = "number" then give "{round(v, 4)}"
+  give "{v}"
+end
+task _sum(t: Table, rows: list, how: list) -> any
+  way = how[1]
+  if way = "count" then give length(rows)
+  name = how[2]
+  _has(t, name)
+  vals = map(rows, r -> r[name])
+  nums = _numbers(vals)
+  when way
+    is "sum" then give sum(nums)
+    is "average" then give if length(nums) = 0 then nothing else sum(nums) / length(nums)
+    is "min" then give if length(nums) = 0 then nothing else min(nums)
+    is "max" then give if length(nums) = 0 then nothing else max(nums)
+    is "first" then give vals[1]
+    is "last" then give vals[-1]
+    is "list" then give vals
+  end
+  fail "A way to sum up is sum, count, average, min, max, first, last or list, not {way}"
+end

@@ -1,0 +1,5 @@
+{
+  "name": "chart",
+  "version": "0.1.0",
+  "about": "Charts as pictures: bars, lines and points from a list of records, saved as an SVG picture or a web page. Clear colors that people with color blindness can tell apart too, a light and a dark look"
+}

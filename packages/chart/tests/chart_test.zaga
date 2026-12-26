@@ -1,0 +1,40 @@
+use "../main" as chart
+
+sales = [{month: "Jan", tea: 120, coffee: 80}, {month: "Feb", tea: 90, coffee: 110}]
+
+test "round steps"
+  check chart.steps(0, 170) = [0, 50, 100, 150, 200]
+  check chart.steps(-30, 95) = [-50, 0, 50, 100]
+  check chart.steps(5, 5) = [5, 5.2, 5.4, 5.6, 5.8, 6]
+end
+
+test "bars and lines"
+  s = chart.bars(sales, "month", ["tea", "coffee"], {title: "Cups <sold>"}).svg()
+  check starts(s, "<svg") and ends(s, "</svg>")
+  check "Cups &lt;sold&gt;" in s
+  check length(pattern.all(s, "<path ")) = 4
+  check "Feb, coffee: 110" in s
+  l = chart.lines(sales, "month", "tea", {dark: true}).svg()
+  check "<polyline" in l and "#191919" in l and "#338ced" in l
+end
+
+test "files and mistakes"
+  chart.points([{x: 1, y: 2}, {x: 3, y: 5}], "x", "y").save("p.svg")
+  check starts(file.read("p.svg"), "<svg")
+  chart.bars(sales, "month", "tea").save("b.html")
+  check "<table>" in file.read("b.html")
+  file.delete("p.svg")
+  file.delete("b.html")
+  try
+    chart.bars(sales, "month", "milk")
+    check false
+  catch e
+    check "milk" in e.message
+  end
+  try
+    chart.points(sales, "tea", ["coffee", "tea", "coffee", "tea"])
+    check false
+  catch e
+    check "three" in e.message or "3" in e.message
+  end
+end

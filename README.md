@@ -5,7 +5,7 @@
 A small programming language that reads like plain words, with lessons that start from zero.
 You can write it in English, or in 26 other human languages.
 
-**[Download for Windows](https://github.com/zaga-lang/ZAGA/raw/main/download/Zaga-0.15.1.msi)** (version 0.15.1, 41 MB, 64-bit)
+**[Download for Windows](https://github.com/zaga-lang/ZAGA/raw/main/download/Zaga-1.0.0.msi)** (version 1.0.0, 42 MB, 64-bit)
 
 **macOS and Linux:** write this in a terminal. It installs Zaga for you only:
 
@@ -13,8 +13,9 @@ You can write it in English, or in 26 other human languages.
 curl -fsSL https://raw.githubusercontent.com/zaga-lang/ZAGA/main/install.sh | sh
 ```
 
-> This is an early version. 0.15.1 was tried on Linux and on Windows 11, but not on a Mac yet. If something does not work, please tell us under
-> [Issues](https://github.com/zaga-lang/ZAGA/issues); the version before it is [here](https://github.com/zaga-lang/ZAGA/raw/main/download/Zaga-0.9.1.msi).
+> **Zaga 1.0 makes a promise:** a program that runs on 1.0 runs, with the same results, on every 1.x. The exact rules are in
+> [SPEC.md](SPEC.md). 1.0.0 was tried on Linux and on Windows 11, but not on a Mac yet. If something does not work, please tell us under
+> [Issues](https://github.com/zaga-lang/ZAGA/issues); the version before it is [here](https://github.com/zaga-lang/ZAGA/raw/main/download/Zaga-0.15.1.msi).
 
 ![Zaga Editor: a program, what it says, and the words that can come next](pictures/zaga-editor.png)
 
@@ -31,7 +32,7 @@ curl -fsSL https://raw.githubusercontent.com/zaga-lang/ZAGA/main/install.sh | sh
 - **C libraries in one step**: `zaga bind sqlite3.h` writes a Zaga file with a task for each function.
 - **An AI helper** that answers questions about your program and writes Zaga for you, with the service you choose (Gemini, OpenAI,
   or Ollama on your own computer). Zaga checks every line it writes before you see it.
-- **Zaga Lessons**: a program with 33 lessons, from the first word to hard tests. It opens in its own window and works
+- **Zaga Lessons**: a program with 39 lessons, from the first word to hard tests and the tools of large projects. It opens in its own window and works
   without the internet. Explanations come in 12 languages, and programs can be written in 27.
 - **Zaga**: the language itself, with a guide and examples. Type `zaga` in a terminal, or open it from the Start menu.
 - **Programs for every day**: windows with buttons, fields, tables and charts, without any HTML; Excel, PDF, pictures, mail, zip and SQL;
@@ -46,8 +47,10 @@ curl -fsSL https://raw.githubusercontent.com/zaga-lang/ZAGA/main/install.sh | sh
   point the camera at a code, and need nothing installed. Your computer is the meeting place, and no other service is involved.
 - **Packages**: `zaga find` shows what others made, `zaga add kit` brings it into your project. [kit](packages/kit)
   has buttons, menus, missions and a small map for games, [ai](packages/ai) asks an AI service, [stats](packages/stats) finds out what
-  numbers have to tell, [api](packages/api) talks to web services, [cli](packages/cli) reads command-line options and [log](packages/log)
-  writes down what a program does. Every public Zaga project on GitHub works too.
+  numbers have to tell, [api](packages/api) talks to web services, [cli](packages/cli) reads command-line options, [log](packages/log)
+  writes down what a program does, [table](packages/table) works with tables of data (read, keep, sort, group, join, save),
+  [chart](packages/chart) saves charts as pictures, and [telegram](packages/telegram) and [discord](packages/discord) make bots.
+  Every public Zaga project on GitHub works too.
 - **An add-on for VS Code**, for those who like to write there, with a debugger: red dots where the program stops, and every name it holds.
 
 ![Line by line: the program waits, and the values are on the right](pictures/line-by-line.png)
@@ -68,7 +71,7 @@ curl -fsSL https://raw.githubusercontent.com/zaga-lang/ZAGA/main/install.sh | sh
 
 You can remove it in Settings → Apps. Windows 11 has everything that is needed.
 
-On Debian, Ubuntu and their relatives there is also [a .deb file](https://github.com/zaga-lang/ZAGA/raw/main/download/zaga-0.15.1-amd64.deb) to open.
+On Debian, Ubuntu and their relatives there is also [a .deb file](https://github.com/zaga-lang/ZAGA/raw/main/download/zaga-1.0.0-amd64.deb) to open.
 On macOS and Linux the windows are those of Chrome, Edge or Chromium; without one of them, your web browser opens. To take Zaga away again
 there: `curl -fsSL https://raw.githubusercontent.com/zaga-lang/ZAGA/main/install.sh | sh -s remove`
 
@@ -77,8 +80,8 @@ that it does not know the maker. If your antivirus says that it found something,
 write to us under Issues what it said. You can check that your file is the one from this page:
 
 ```
-certutil -hashfile Zaga-0.15.1.msi SHA256
-d1f22595d88438416768c2eea3e1e4d78917afc24a2ecc12ee9d9fb6440bcd8c
+certutil -hashfile Zaga-1.0.0.msi SHA256
+49980cd43dd21129af84a7e4fcb00cdfe00e5304eaad1e681a28c6c1759c2daa
 ```
 
 ## In VS Code
@@ -86,7 +89,7 @@ d1f22595d88438416768c2eea3e1e4d78917afc24a2ecc12ee9d9fb6440bcd8c
 ![A Zaga program in VS Code, with an explanation of a task](pictures/editor.png)
 
 Install Zaga, then choose **Set up VS Code for Zaga** in the Start menu. If VS Code is not on your computer yet, it asks first and then
-lets Windows get it from Microsoft. By hand: [this add-on](https://github.com/zaga-lang/ZAGA/raw/main/download/zaga-vscode-0.15.1.vsix), and in VS Code
+lets Windows get it from Microsoft. By hand: [this add-on](https://github.com/zaga-lang/ZAGA/raw/main/download/zaga-vscode-1.0.0.vsix), and in VS Code
 Extensions, the three dots, *Install from VSIX*. A double click on the file does not work: Windows opens it with Visual Studio, which is another program.
 
 ## What it looks like
@@ -101,17 +104,17 @@ end
 if total > 1000 then say "That is {total} in all"
 ```
 
-The whole language is in the [guide](GUIDE.md).
+The whole language is in the [guide](GUIDE.md), and every rule exactly in [SPEC.md](SPEC.md).
 
 ## မြန်မာလို
 
 Zaga (စကား) က စကားပြောသလို ရေးရတဲ့ programming language ပါ။ မြန်မာလိုလည်း ရေးလို့ရတယ်။
 
-1. [ဒီမှာ download လုပ်ပါ](https://github.com/zaga-lang/ZAGA/raw/main/download/Zaga-0.15.1.msi)။
+1. [ဒီမှာ download လုပ်ပါ](https://github.com/zaga-lang/ZAGA/raw/main/download/Zaga-1.0.0.msi)။
 2. ဖိုင်ကိုဖွင့်ပြီး **Install** နှိပ်ပါ။
 3. Start menu ဒါမှမဟုတ် desktop ပေါ်က **Zaga Lessons** (သင်ခန်းစာ) ဒါမှမဟုတ် **Zaga Editor** (ရေးဖို့) ကို ဖွင့်ပါ။ Editor ရဲ့ ခလုတ်တွေကို မြန်မာလို ပြောင်းလို့ရတယ် (More → Language)။
 
-ဒါက စမ်းသပ်ဆဲ version ပါ။ လက်မှတ် (signing) မပါလို့ Windows က သတိပေးနိုင်တယ်။ Antivirus က တစ်ခုခုတွေ့တယ်လို့ ပြောရင်
+Zaga 1.0 ပါ။ 1.0 အတွက်ရေးထားတဲ့ ပရိုဂရမ်တွေက 1.x အားလုံးမှာ ဆက်အလုပ်လုပ်မယ်လို့ ကတိပေးထားတယ်။ လက်မှတ် (signing) မပါလို့ Windows က သတိပေးနိုင်တယ်။ Antivirus က တစ်ခုခုတွေ့တယ်လို့ ပြောရင်
 ရှေ့မဆက်ပါနဲ့။ ဖိုင်ကိုဖျက်ပြီး ဘာပြောလဲ [Issues](https://github.com/zaga-lang/ZAGA/issues) မှာ ရေးပေးပါ။
 
 ## Licences

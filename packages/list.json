@@ -17,12 +17,30 @@
       }
     }
   },
+  "chart": {
+    "about": "Charts as pictures: bars, lines and points from a list of records, saved as an SVG picture or a web page. Clear colors that people with color blindness can tell apart too, a light and a dark look",
+    "versions": {
+      "0.1.0": {
+        "file": "chart-0.1.0.zip",
+        "hash": "fc3e93473a777b1bd4ec6b312d8057a5b90ac2116ac033601858659f01dc5adc"
+      }
+    }
+  },
   "cli": {
     "about": "Programs for the command line: read options such as --name Su --loud, numbers and yes-or-no included, write the help, and ask with a default",
     "versions": {
       "0.1.0": {
         "file": "cli-0.1.0.zip",
         "hash": "1b347b93e2170e78e4eac6b4f920c535d6df26a8b12d29a5737ce4eb696e797d"
+      }
+    }
+  },
+  "discord": {
+    "about": "Discord bots: answer messages in channels and private talks, send messages, and post through a webhook without a bot. Through the Discord API and its gateway",
+    "versions": {
+      "0.1.0": {
+        "file": "discord-0.1.0.zip",
+        "hash": "0a63cb8401f9d2f31c1fb38dba1efcedecb67b3a61a1c00b13bcb36f2db48d77"
       }
     }
   },
@@ -50,6 +68,24 @@
       "0.1.0": {
         "file": "stats-0.1.0.zip",
         "hash": "d7ea3e76ffb1e3592cd9a53f8bb74c68c1ed53103a12a5f3ce9a441c235043c3"
+      }
+    }
+  },
+  "table": {
+    "about": "Work with tables of data: read CSV, Excel and JSON, keep the rows you want, sort, add columns, group and total, join two tables, fill what is missing, sum up, show and save",
+    "versions": {
+      "0.1.0": {
+        "file": "table-0.1.0.zip",
+        "hash": "31f5ecc163b61893c30c594d9e1fb17dcb21dadb1a62359fde743c4a0f7fde6d"
+      }
+    }
+  },
+  "telegram": {
+    "about": "Telegram bots: answer messages, buttons under a message or in place of the keyboard, pictures, and a bot that runs for ever. Through the Telegram Bot API, with a token from BotFather",
+    "versions": {
+      "0.1.0": {
+        "file": "telegram-0.1.0.zip",
+        "hash": "b403e384681dd1f3e9b53355b69ff87637ac036ee7169a68fcfe5acacab806b6"
       }
     }
   },

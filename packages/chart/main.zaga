@@ -1,0 +1,238 @@
+# Charts as pictures, from a list of records.
+#   use "chart"
+#   sales = [{month: "Jan", tea: 120}, {month: "Feb", tea: 90}]
+#   chart.bars(sales, "month", "tea", {title: "Tea sold"}).save("tea.svg")
+# Works from Zaga 1.0 on.
+
+# The colors, in the order the series take them: chosen so that neighbours stay apart, also for people with color blindness.
+_light = ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2", "#ec4647"]
+_dark = ["#338ced", "#e76624", "#00a888", "#d28e05", "#e24d8b", "#0aac23", "#9887ef", "#eb6263"]
+
+type Chart(form: text, rows: list, label: text, names: list, title: text, width: number, height: number, dark: truth, unit: text)
+  # The chart as SVG text, to put in a page or a file.
+  task svg() -> text
+    give _draw(self)
+  end
+  # Saves it. A name ending in .html gives a web page with the chart in it, any other an SVG picture.
+  task save(path: text)
+    if ends(lower(path), ".html") or ends(lower(path), ".htm")
+      file.write(path, self.page())
+    else
+      file.write(path, _draw(self))
+    end
+  end
+  # A whole web page with the chart and, below it, the numbers as a table.
+  task page() -> text
+    give _page(self)
+  end
+end
+
+# Bars: one for each row, or one group for each row when values names more than one column.
+task bars(rows: list, label: text, values: any, settings: record = {}) -> Chart
+  give _make("bars", rows, label, values, settings)
+end
+# Lines through the rows, one line for each name in values.
+task lines(rows: list, label: text, values: any, settings: record = {}) -> Chart
+  give _make("lines", rows, label, values, settings)
+end
+# Points: x and y are columns with numbers. More columns of y: up to three.
+task points(rows: list, x: text, y: any, settings: record = {}) -> Chart
+  give _make("points", rows, x, y, settings)
+end
+
+task _make(form: text, rows: list, label: text, values: any, settings: record) -> Chart
+  names = if kind(values) = "list" then values else [values]
+  if length(names) = 0 then fail "Say which column has the numbers"
+  most = if form = "points" then 3 else 8
+  if length(names) > most then fail "A chart of {form} can show {most} columns at most, so that each color stays clear"
+  for each r in rows
+    for each n in names
+      if not (n in r) then fail "A row has no {n}: {r}"
+    end
+  end
+  give Chart(form, rows, label, names, get(settings, "title", ""), get(settings, "width", 640), get(settings, "height", 360), get(settings, "dark", false), get(settings, "unit", ""))
+end
+
+# Round steps for the numbers at the side: 1, 2 or 5 times a power of ten.
+task steps(low: number, high: number, count: number = 5) -> list
+  if high = low then high = low + 1
+  rough = (high - low) / count
+  p = 10 ^ _floor(math.log(rough) / math.log(10))
+  step = p
+  for each m in [1, 2, 5, 10]
+    if rough <= m * p
+      step = m * p
+      stop
+    end
+  end
+  out = [round(_floor(round(low / step, 9)) * step, 10)]
+  while out[-1] < high - step / 1000000
+    add round(out[-1] + step, 10) to out
+  end
+  if length(out) = 1 then add round(out[1] + step, 10) to out
+  give out
+end
+
+task _floor(x: number) -> number
+  give x - x % 1
+end
+
+task _num(v: number, unit: text) -> text
+  t = if abs(v) >= 1000 then format(v) else "{round(v, 2)}"
+  give t + unit
+end
+
+# Text made safe inside SVG and HTML
+task _esc(t: any) -> text
+  s = replace("{t}", "&", "&amp;")
+  s = replace(s, "<", "&lt;")
+  s = replace(s, ">", "&gt;")
+  s = replace(s, "\"", "&quot;")
+  give replace(s, "'", "&#39;")
+end
+
+task _draw(c: Chart) -> text
+  ink = if c.dark then {surface: "#191919", text: "#efefef", soft: "#9c9c9c", grid: "#333333"} else {surface: "#ffffff", text: "#191919", soft: "#666666", grid: "#e6e6e6"}
+  colors = if c.dark then _dark else _light
+  w = c.width
+  h = c.height
+  top = if c.title != "" then 44 else 16
+  if length(c.names) > 1 and c.form != "lines" or c.form = "points" then top += 24
+  left = 56
+  right = if c.form = "lines" and length(c.names) > 1 then 96 else 20
+  bottom = 40
+  pw = w - left - right
+  ph = h - top - bottom
+  all = []
+  for each r in c.rows
+    for each n in c.names
+      add r[n] to all
+    end
+  end
+  low = if c.form = "bars" then min(0, min(all)) else min(all)
+  high = if c.form = "bars" then max(0, max(all)) else max(all)
+  ticks = steps(low, high)
+  low = ticks[1]
+  high = ticks[-1]
+  ys = v -> top + ph - (v - low) / (high - low) * ph
+  out = []
+  add "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 {w} {h}' width='{w}' height='{h}' role='img' font-family='system-ui, -apple-system, Segoe UI, sans-serif'>" to out
+  add "<title>{_esc(if c.title != "" then c.title else c.form)}</title>" to out
+  add "<desc>{_esc(_summary(c))}</desc>" to out
+  add "<rect width='{w}' height='{h}' fill='{ink.surface}'/>" to out
+  if c.title != "" then add "<text x='{left}' y='26' font-size='16' font-weight='600' fill='{ink.text}'>{_esc(c.title)}</text>" to out
+  # the side: round numbers and faint lines across
+  for each t in ticks
+    y = round(ys(t), 1)
+    add "<line x1='{left}' x2='{left + pw}' y1='{y}' y2='{y}' stroke='{ink.grid}' stroke-width='1'/>" to out
+    add "<text x='{left - 8}' y='{y + 4}' font-size='12' text-anchor='end' fill='{ink.soft}'>{_esc(_num(t, c.unit))}</text>" to out
+  end
+  if length(c.names) > 1 and c.form != "lines"
+    x = left
+    for i from 1 to length(c.names)
+      add "<rect x='{x}' y='{top - 30}' width='10' height='10' rx='2' fill='{colors[i]}'/>" to out
+      add "<text x='{x + 14}' y='{top - 21}' font-size='12' fill='{ink.text}'>{_esc(c.names[i])}</text>" to out
+      x += 24 + 7 * length("{c.names[i]}")
+    end
+  end
+  n = length(c.rows)
+  if c.form = "bars"
+    slot = pw / max(n, 1)
+    k = length(c.names)
+    group = slot * 0.7
+    bw = (group - 2 * (k - 1)) / k
+    base = ys(0)
+    for i from 1 to n
+      r = c.rows[i]
+      x0 = left + (i - 1) * slot + (slot - group) / 2
+      for j from 1 to k
+        v = r[c.names[j]]
+        x = round(x0 + (j - 1) * (bw + 2), 1)
+        y = ys(v)
+        add _bar(x, base, round(bw, 1), y, colors[j], "{r[c.label]}, {c.names[j]}: {_num(v, c.unit)}") to out
+      end
+      if n <= 16 or i % round(n / 12 + 0.5) = 1
+        add "<text x='{round(left + (i - 0.5) * slot, 1)}' y='{top + ph + 20}' font-size='12' text-anchor='middle' fill='{ink.soft}'>{_esc(r[c.label])}</text>" to out
+      end
+    end
+    add "<line x1='{left}' x2='{left + pw}' y1='{round(base, 1)}' y2='{round(base, 1)}' stroke='{ink.soft}' stroke-width='1'/>" to out
+  end
+  if c.form = "lines"
+    pad = 14
+    step = (pw - 2 * pad) / max(n - 1, 1)
+    for j from 1 to length(c.names)
+      dots = []
+      marks = []
+      for i from 1 to n
+        r = c.rows[i]
+        x = round(left + pad + (i - 1) * step, 1)
+        y = round(ys(r[c.names[j]]), 1)
+        add "{x},{y}" to dots
+        add "<circle cx='{x}' cy='{y}' r='4' fill='{colors[j]}' stroke='{ink.surface}' stroke-width='2'><title>{_esc(r[c.label])}, {_esc(c.names[j])}: {_esc(_num(r[c.names[j]], c.unit))}</title></circle>" to marks
+      end
+      add "<polyline points='{join(dots, ' ')}' fill='none' stroke='{colors[j]}' stroke-width='2' stroke-linejoin='round' stroke-linecap='round'/>" to out
+      if n <= 40 then add join(marks, "") to out
+      if length(c.names) > 1
+        last = c.rows[n][c.names[j]]
+        add "<text x='{left + pw + 8}' y='{round(ys(last), 1) + 4}' font-size='12' fill='{ink.text}'>{_esc(c.names[j])}</text>" to out
+      end
+    end
+    for i from 1 to n
+      if n <= 16 or i % round(n / 12 + 0.5) = 1
+        add "<text x='{round(left + pad + (i - 1) * step, 1)}' y='{top + ph + 20}' font-size='12' text-anchor='middle' fill='{ink.soft}'>{_esc(c.rows[i][c.label])}</text>" to out
+      end
+    end
+  end
+  if c.form = "points"
+    xs = map(c.rows, r -> r[c.label])
+    xt = steps(min(xs), max(xs))
+    xp = v -> left + (v - xt[1]) / (xt[-1] - xt[1]) * pw
+    for each t in xt
+      add "<text x='{round(xp(t), 1)}' y='{top + ph + 20}' font-size='12' text-anchor='middle' fill='{ink.soft}'>{_esc(_num(t, ''))}</text>" to out
+    end
+    for j from 1 to length(c.names)
+      for each r in c.rows
+        add "<circle cx='{round(xp(r[c.label]), 1)}' cy='{round(ys(r[c.names[j]]), 1)}' r='4' fill='{colors[j]}' stroke='{ink.surface}' stroke-width='2'><title>{_esc(c.label)} {_esc(r[c.label])}, {_esc(c.names[j])} {_esc(_num(r[c.names[j]], c.unit))}</title></circle>" to out
+      end
+    end
+    add "<text x='{left + pw}' y='{h - 6}' font-size='12' text-anchor='end' fill='{ink.soft}'>{_esc(c.label)}</text>" to out
+    if length(c.names) = 1 then add "<text x='{left}' y='{top - 8}' font-size='12' fill='{ink.soft}'>{_esc(c.names[1])}</text>" to out
+  end
+  add "</svg>" to out
+  give join(out, "\n")
+end
+
+# A bar from the base line to y, with its far end rounded.
+task _bar(x: number, base: number, w: number, y: number, color: text, about: text) -> text
+  r = min(4, w / 2, abs(base - y))
+  up = y < base
+  b = round(base, 1)
+  t = round(y, 1)
+  d = if up then "M{x},{b} V{t + r} Q{x},{t} {x + r},{t} H{x + w - r} Q{x + w},{t} {x + w},{t + r} V{b} Z" else "M{x},{b} V{t - r} Q{x},{t} {x + r},{t} H{x + w - r} Q{x + w},{t} {x + w},{t - r} V{b} Z"
+  give "<path d='{d}' fill='{color}'><title>{_esc(about)}</title></path>"
+end
+
+task _summary(c: Chart) -> text
+  parts = []
+  for each r in c.rows
+    vals = map(c.names, n -> "{n} {r[n]}")
+    add "{r[c.label]}: {join(vals, ", ")}" to parts
+  end
+  give join(parts, "; ")
+end
+
+task _page(c: Chart) -> text
+  bg = if c.dark then "#191919" else "#ffffff"
+  fg = if c.dark then "#efefef" else "#191919"
+  head = "<tr><th>{_esc(c.label)}</th>" + join(map(c.names, n -> "<th>{_esc(n)}</th>"), "") + "</tr>"
+  body = join(map(c.rows, r -> "<tr><td>{_esc(r[c.label])}</td>" + join(map(c.names, n -> "<td>{_esc(r[n])}</td>"), "") + "</tr>"), "\n")
+  give """<!DOCTYPE html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{_esc(if c.title != "" then c.title else "Chart")}</title>
+<style>body\{margin:24px;background:{bg};color:{fg};font-family:system-ui,sans-serif\}svg\{max-width:100%;height:auto\}table\{border-collapse:collapse;margin-top:16px;font-size:14px\}td,th\{padding:4px 12px;text-align:right;border-bottom:1px solid #8884\}td:first-child,th:first-child\{text-align:left\}</style></head>
+<body>
+{_draw(c)}
+<table>{head}
+{body}</table>
+</body></html>
+"""
+end

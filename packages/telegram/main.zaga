@@ -1,0 +1,126 @@
+# Telegram bots.
+#   use "telegram"
+#   bot = telegram.new(file.read("token.txt"))
+#   bot.run(m -> "You wrote: {m.text}")
+# The token comes from @BotFather in Telegram. Keep it in a file of its own, and never put it in the program itself.
+# Works from Zaga 1.0 on.
+
+type Bot(_token: text, base: text, wait: number, stopped: truth, next: number)
+  # Who the bot is: id, name, user.
+  task me() -> record
+    u = _call(self, "getMe", {})
+    give {id: u.id, name: u.first_name, user: get(u, "username", "")}
+  end
+  # Sends a message. what is text, or a record with text, and maybe buttons (under the message), keys (in place of
+  # the keyboard), photo (an address), html (true lets <b>, <i> and <a> through).
+  task send(chat: any, what: any) -> record
+    give _send(self, chat, what)
+  end
+  task photo(chat: any, address: text, caption: text = "") -> record
+    give _call(self, "sendPhoto", {chat_id: chat, photo: address, caption: caption})
+  end
+  # The messages that came in since the last time, waiting up to wait seconds for the first one.
+  task messages(wait: number = 30) -> list
+    got = _call(self, "getUpdates", {offset: self.next, timeout: wait, allowed_updates: ["message", "callback_query"]})
+    out = []
+    for each u in got
+      self.next = u.update_id + 1
+      m = _message(u)
+      if m != nothing then add m to out
+    end
+    give out
+  end
+  # Answers every message with what answer gives back for it: text, a record as for send, or nothing for no answer.
+  # Goes on for ever, until answer calls stop(). rounds stops it after so many waits (for tests).
+  task run(answer: task, rounds: number = 0)
+    self.stopped = false
+    n = 0
+    while not self.stopped
+      n += 1
+      if rounds > 0 and n > rounds then stop
+      try
+        list = self.messages(self.wait)
+      catch e
+        say "telegram: {e.message}"
+        time.wait(3)
+        skip
+      end
+      for each m in list
+        if m.button != nothing then _call(self, "answerCallbackQuery", {callback_query_id: m.button_id})
+        try
+          reply = answer(m)
+          if reply != nothing then _send(self, m.chat, reply)
+        catch e
+          say "telegram: answering {m.text}: {e.message}"
+        end
+      end
+    end
+  end
+  task stop()
+    self.stopped = true
+  end
+end
+
+# A bot with its token. settings may have wait (seconds to wait for messages, 30) and base (another address of the API).
+task new(token: text, settings: record = {}) -> Bot
+  t = trim(token)
+  if not pattern.fits(t, "[0-9]+:[A-Za-z0-9_-]+") then fail "This does not look like a token from BotFather: it has a number, a colon and then letters"
+  give Bot(t, get(settings, "base", "https://api.telegram.org"), get(settings, "wait", 30), false, 0)
+end
+
+task _call(b: Bot, method: text, body: record) -> any
+  r = nothing
+  try
+    r = web.fetch({method: "POST", url: "{b.base}/bot{b._token}/{method}", body: body, wait: b.wait + 15})
+  catch e
+    fail {message: replace(e.message, b._token, "(token)"), status: 0}
+  end
+  answer = nothing
+  try
+    answer = json.read(r.text)
+  catch e
+    fail {message: "Telegram answered {method} with {r.status}", status: r.status}
+  end
+  if not get(answer, "ok", false) then fail {message: "Telegram: " + get(answer, "description", "{method} did not work"), status: r.status, code: get(answer, "error_code", r.status)}
+  give answer.result
+end
+
+task _send(b: Bot, chat: any, what: any) -> record
+  w = if kind(what) = "record" then what else {text: "{what}"}
+  body = {chat_id: chat}
+  if "photo" in w
+    body.photo = w.photo
+    body.caption = get(w, "text", "")
+  else
+    body.text = get(w, "text", "")
+  end
+  if get(w, "html", false) then body.parse_mode = "HTML"
+  if "buttons" in w
+    rows = []
+    for each row in _rows(w.buttons)
+      add map(row, x -> {text: "{x}", callback_data: "{x}"}) to rows
+    end
+    body.reply_markup = {inline_keyboard: rows}
+  else if "keys" in w
+    body.reply_markup = if w.keys = nothing then {remove_keyboard: true} else {keyboard: map(_rows(w.keys), row -> map(row, x -> {text: "{x}"})), resize_keyboard: true, one_time_keyboard: true}
+  end
+  give _call(b, if "photo" in w then "sendPhoto" else "sendMessage", body)
+end
+
+# ["a", "b"] is one row; [["a", "b"], ["c"]] are two.
+task _rows(x: any) -> list
+  if kind(x) != "list" or length(x) = 0 then give [[x]]
+  give if kind(x[1]) = "list" then x else [x]
+end
+
+task _message(u: record) -> any
+  if "callback_query" in u
+    q = u.callback_query
+    give {chat: q.message.chat.id, id: q.message.message_id, from: q.from.id, name: get(q.from, "first_name", ""), user: get(q.from, "username", ""), text: "", button: get(q, "data", ""), button_id: q.id, photo: nothing, message: q}
+  end
+  if not ("message" in u) then give nothing
+  m = u.message
+  photo = nothing
+  if "photo" in m then photo = m.photo[-1].file_id
+  give {chat: m.chat.id, id: m.message_id, from: get(get(m, "from", {}), "id", 0), name: get(get(m, "from", {}), "first_name", ""), user: get(get(m, "from", {}), "username", ""), text: get(m, "text", get(m, "caption", "")), button: nothing, button_id: nothing, photo: photo, message: m}
+end

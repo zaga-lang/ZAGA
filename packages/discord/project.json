@@ -1,0 +1,5 @@
+{
+  "name": "discord",
+  "version": "0.1.0",
+  "about": "Discord bots: answer messages in channels and private talks, send messages, and post through a webhook without a bot. Through the Discord API and its gateway"
+}

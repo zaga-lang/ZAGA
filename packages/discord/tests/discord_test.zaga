@@ -1,0 +1,56 @@
+use "../main" as discord
+
+token = "abcdefghij" + "abcdefghij" + "abcdefghij" + "abcdefghij" + "abcdefghij" + "12345"
+got = []
+busy = 0
+task answer(request)
+  if request.path = "/hook"
+    add request.json to got
+    give {status: 204, text: ""}
+  end
+  if get(request.headers, "authorization", "") != "Bot " + token then give {status: 401, json: {message: "401: Unauthorized"}}
+  if request.path = "/api/users/@me" then give {json: {id: "900", username: "teabot"}}
+  if request.path = "/api/channels/slow/messages"
+    busy += 1
+    if busy < 2 then give {status: 429, json: {retry_after: 0.1}}
+  end
+  add {path: request.path, body: request.json} to got
+  give {json: {id: "m9"}}
+end
+web.serve(18767, answer)
+bot = discord.new(token + "\n", {base: "http://localhost:18767/api"})
+
+test "who, send, hook"
+  check bot.me() = {id: "900", name: "teabot"}
+  bot.send("c1", {text: "hi", reply: "m1"})
+  check got[-1].path = "/api/channels/c1/messages" and got[-1].body.content = "hi" and got[-1].body.message_reference.message_id = "m1"
+  bot.send("slow", "after a wait")
+  check got[-1].body.content = "after a wait" and busy = 2
+  discord.hook("http://localhost:18767/hook", "Shop is open", "Tea Shop")
+  check got[-1] = {content: "Shop is open", username: "Tea Shop"}
+end
+
+test "messages from the gateway"
+  check bot.handle(`{"op":0,"t":"READY","s":1,"d":{"user":{"id":"900"}}}`) = nothing
+  m = bot.handle(`{"op":0,"t":"MESSAGE_CREATE","s":2,"d":{"id":"m1","channel_id":"c7","guild_id":"g1","content":"!ping","author":{"id":"5","username":"su","global_name":"Su"}}}`)
+  check m.channel = "c7" and m.text = "!ping" and m.name = "Su" and m.user = "su" and m.server = "g1"
+  check bot.seq = 2
+  check bot.handle(`{"op":0,"t":"MESSAGE_CREATE","s":3,"d":{"id":"m2","channel_id":"c7","content":"x","author":{"id":"900","username":"teabot"}}}`) = nothing
+  check bot.handle(`{"op":11}`) = nothing
+end
+
+test "mistakes keep the token secret"
+  wrong = discord.new("z" + token, {base: "http://localhost:18767/api"})
+  try
+    wrong.me()
+    check false
+  catch e
+    check e.status = 401 and not (token in e.message)
+  end
+  try
+    discord.new("short")
+    check false
+  catch e
+    check "Developer Portal" in e.message
+  end
+end

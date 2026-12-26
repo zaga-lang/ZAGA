@@ -1,0 +1,67 @@
+use "../main" as telegram
+
+sent = []
+round_no = 0
+task answer(request)
+  parts = split(request.path, "/")
+  if parts[2] != "bot123:abc" then give {status: 401, json: {ok: false, error_code: 401, description: "Unauthorized"}}
+  method = parts[3]
+  if method = "getMe" then give {json: {ok: true, result: {id: 7, first_name: "Tea Bot", username: "tea_bot"}}}
+  if method = "getUpdates"
+    round_no += 1
+    if request.json.offset > 2 then give {json: {ok: true, result: []}}
+    give {json: {ok: true, result: [{update_id: 1, message: {message_id: 10, from: {id: 5, first_name: "Su"}, chat: {id: 99}, text: "/start"}}, {update_id: 2, callback_query: {id: "q1", from: {id: 5, first_name: "Su"}, message: {message_id: 11, chat: {id: 99}}, data: "Tea"}}]}}
+  end
+  add {method: method, body: request.json} to sent
+  give {json: {ok: true, result: {message_id: 50}}}
+end
+web.serve(18766, answer)
+bot = telegram.new("123:abc\n", {base: "http://localhost:18766", wait: 0})
+
+test "who and send"
+  check bot.me() = {id: 7, name: "Tea Bot", user: "tea_bot"}
+  bot.send(99, {text: "Pick one", buttons: ["Tea", "Coffee"]})
+  check sent[-1].method = "sendMessage" and sent[-1].body.reply_markup.inline_keyboard[1][2].callback_data = "Coffee"
+  bot.send(99, {text: "Hi", keys: [["A", "B"], ["C"]]})
+  check sent[-1].body.reply_markup.keyboard[2][1].text = "C"
+  bot.send(99, {text: "bye", keys: nothing})
+  check sent[-1].body.reply_markup.remove_keyboard
+end
+
+heard = []
+task reply(m)
+  add m.text + (if m.button = nothing then "" else m.button) to heard
+  if m.text = "/start" then give {text: "Hello {m.name}", buttons: ["Tea"]}
+  give "You chose {m.button}"
+end
+
+test "run answers messages and buttons"
+  bot.run(reply, 2)
+  check heard = ["/start", "Tea"]
+  texts = map(filter(sent, s -> s.method = "sendMessage"), s -> s.body.text)
+  check "Hello Su" in texts and "You chose Tea" in texts
+  check length(filter(sent, s -> s.method = "answerCallbackQuery")) = 1
+end
+
+test "mistakes keep the token secret"
+  wrong = telegram.new("123:zzz", {base: "http://localhost:18766", wait: 0})
+  try
+    wrong.me()
+    check false
+  catch e
+    check e.code = 401 and "Unauthorized" in e.message and not ("zzz" in e.message)
+  end
+  off = telegram.new("123:secret", {base: "http://localhost:1", wait: 0})
+  try
+    off.me()
+    check false
+  catch e
+    check not ("secret" in e.message)
+  end
+  try
+    telegram.new("hello")
+    check false
+  catch e
+    check "BotFather" in e.message
+  end
+end

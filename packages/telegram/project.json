@@ -1,0 +1,5 @@
+{
+  "name": "telegram",
+  "version": "0.1.0",
+  "about": "Telegram bots: answer messages, buttons under a message or in place of the keyboard, pictures, and a bot that runs for ever. Through the Telegram Bot API, with a token from BotFather"
+}
