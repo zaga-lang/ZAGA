@@ -25,5 +25,14 @@
         "hash": "d7ea3e76ffb1e3592cd9a53f8bb74c68c1ed53103a12a5f3ce9a441c235043c3"
       }
     }
+  },
+  "unreal": {
+    "about": "Tell Unreal Engine what to do from a program: find things in the level, move and turn them, make new ones, change their settings and call their tasks. Through the plugin Remote Control API of the Unreal Editor",
+    "versions": {
+      "0.1.0": {
+        "file": "unreal-0.1.0.zip",
+        "hash": "6d05de0ea89f28576598384adf3432776340cf0c7c4b0bb428a34ff381dc77fb"
+      }
+    }
   }
 }

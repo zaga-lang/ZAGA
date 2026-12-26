@@ -315,13 +315,14 @@ zaga add kit
 
 Then it is there like a file of your own: `use "kit"`. Every public project on GitHub that holds Zaga files works too.
 
-Three packages come with Zaga, and need no internet to be added:
+Four packages come with Zaga, and need no internet to be added:
 
 | | |
 |---|---|
 | `kit` | for games: buttons, menus, a small map, a camera, missions, tunes and sparks |
 | `ai` | asks an AI service: Google Gemini, OpenAI, or Ollama on your own computer |
 | `stats` | average, middle, spread, trends, groups and a summary of a table |
+| `unreal` | tells Unreal Engine what to do: finds things in a level, moves, turns and makes them, changes their settings |
 
 ```zaga norun
 use "ai"
@@ -545,6 +546,11 @@ net = learn.net([learn.dense(8, "tanh"), learn.dense(1)])
 net.train([[0, 0], [0, 1], [1, 0], [1, 1]], [0, 1, 1, 0], {rounds: 1500, speed: 0.02})
 say round(net.guess([0, 1])), round(net.guess([1, 1]))
 ```
+
+**On the graphics card.** Where the card's drivers bring Vulkan, as those of most cards on Windows and Linux do, Zaga lets the card do the
+large multiplications of learning by itself, and the processor the rest. It helps the larger models most: a large `writer` or many pictures.
+`learn.gpu()` tells which card it uses, or why none, and `learn.gpu(false)` leaves everything to the processor. Small models learn as fast
+without it, and a Mac does it all on the processor for now.
 
 The layers are `dense(many, bend)`, `conv(many, bend, wide)`, `pool()`, `flat()`, `level()` and `drop(part)`; the bends are `relu`, `gelu`, `tanh` and `sigmoid`. For
 `conv` each question is a picture: a list of lines, each a list of points, each a list of colors.
@@ -911,6 +917,7 @@ named `languages` next to your program, and it works.
 | `zaga tidy` | set the indentation right |
 | `zaga debug file.zaga` | go one line at a time and look inside; Zaga Editor does it with buttons |
 | `zaga build` | make a program that runs on a computer without Zaga |
+| `zaga build file.zaga phone` | make an app for Android phones |
 | `zaga share game.zaga` | let others play with you, on phones too; with `internet` after it, also from far away |
 | `zaga rooms` | keep rooms for games, on a server of your own |
 | `zaga installer` | make an installer for Windows |
@@ -995,8 +1002,27 @@ it does not know yet, and the installers made here are not signed.
 
 A copy of `zaga.exe` with another name runs the file of that name beside it: `Tea Shop.exe` runs `Tea Shop.zaga`.
 
+## An app for phones
+
+```
+zaga build notes.zaga phone
+```
+
+makes `notes.apk`, an app for Android phones from Android 7 on, with everything that the program needs. Windows, files, games,
+the web and learning work in it as on a computer; what only a computer has, such as `system.run` or `mail.send`, does not. Files that the
+program writes stay on the phone. The app's name comes from `window.open` or `screen.open`, its version from `project.json`.
+
+Copy the file to a phone and open it there. The phone asks once whether apps may come from that place. Zaga signs each app with a key of
+yours, which it makes the first time and keeps in the folder of its settings (`phone-key.pem`). Keep that file: a newer version installs over
+the older one only when it has the same key.
+
+From 2026 on, Android asks in more and more countries that apps come from developers who told Google who they are. Google offers a free
+account for that to students and hobbyists, with a limit on how many phones may install, and people may still choose to install apps from
+others. For the Play Store, Google wants an account of its own and a bundle that `zaga build` does not make yet. iPhones only install apps
+from Apple's App Store, which costs a yearly fee; `zaga share` shows a program on an iPhone in its browser instead.
+
 ## What Zaga does not have yet
 
 A meeting place on the internet that is always open (one player's computer or a server of your own keeps the room), game consoles (their makers only let licensed
-studios build for them), programs for iPhones and Android phones that can be put into their shops (`zaga share` lets phones join in, though), and learning on
-a graphics card, which large models need.
+studios build for them), apps for the shops of iPhones and Android phones (`zaga build … phone` makes apps that Android phones install, though), and models as large
+as the famous ones: those need many large graphics cards and months.

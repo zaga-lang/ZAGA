@@ -1,0 +1,77 @@
+use "../main" as unreal
+
+# A stand-in that answers the way the Remote Control API of Unreal does.
+heard = []
+level = "/Game/Maps/Road.Road:PersistentLevel."
+places = {}
+task stand_in(r)
+  add r to heard
+  if r.path = "/remote/info" then give {json: {HttpRoutes: []}}
+  b = r.json
+  if r.path = "/remote/batch"
+    out = []
+    for each q in b.Requests
+      add {RequestId: q.RequestId, ResponseCode: 200, ResponseBody: {ReturnValue: q.Body.functionName}} to out
+    end
+    give {json: {Responses: out}}
+  end
+  if r.path = "/remote/search/assets" then give {json: {Assets: [{Name: "Car", Class: "Blueprint", Path: "/Game/Cars/Car.Car"}]}}
+  if r.path = "/remote/object/property"
+    if b.access = "READ_ACCESS" then give {json: {Intensity: 5000}}
+    give {text: ""}
+  end
+  if b.objectPath = "/Script/UnrealEd.Default__EditorActorSubsystem" then give {status: 400, json: {errorMessage: "Object not found"}}
+  when b.functionName
+    is "GetAllLevelActors" then give {json: {ReturnValue: [level + "Floor", level + "SportsCar_C_1", level + "Sun"]}}
+    is "GetActorLabel" then give {json: {ReturnValue: if "Sun" in b.objectPath then "Sunlight" else "x"}}
+    is "K2_SetActorLocation" then places[b.objectPath] = b.parameters.NewLocation
+    is "K2_GetActorLocation" then give {json: {ReturnValue: get(places, b.objectPath, {X: 0, Y: 0, Z: 0})}}
+    is "SpawnActorFromClass" then give {json: {ReturnValue: level + "Car_C_7"}}
+    is "Explode" then give {status: 400, json: {errorMessage: "Function Explode does not exist"}}
+  end
+  give {json: {}}
+end
+task _fails(f)
+  try
+    f()
+  catch e
+    give e.message
+  end
+  give "it did not fail"
+end
+port = 18731
+web.serve(port, stand_in)
+ue = unreal.connect("http://127.0.0.1:{port}/")
+
+test "the level"
+  check map(ue.actors(), a -> a.name) = ["Floor", "SportsCar_C_1", "Sun"]
+  car = ue.find("sportscar")
+  check car.name = "SportsCar_C_1"
+  check ue.find("sunlight").name = "Sun"
+  check _fails(() -> ue.find("Boat")) = "There is nothing called Boat in the level"
+end
+
+test "moving"
+  car = ue.find("SportsCar")
+  car.move_to(100, 0, 20)
+  check car.place() = {x: 100, y: 0, z: 20}
+  car.turn(90)
+  last = heard[length(heard)].json
+  check last.functionName = "K2_AddActorWorldRotation" and last.parameters.DeltaRotation.Yaw = 90
+  check last.objectPath = "/Game/Maps/Road.Road:PersistentLevel.SportsCar_C_1"
+end
+
+test "making, settings and mistakes"
+  new_car = ue.make("/Game/Cars/Car.Car_C", 0, 500, 0)
+  check new_car.name = "Car_C_7"
+  check ue.find("Sun").get("Intensity") = 5000
+  ue.find("Sun").set("Intensity", 2)
+  check json.write(heard[length(heard)].json.propertyValue) = `{"Intensity":2}`
+  check _fails(() -> new_car.call("Explode")) = "Unreal says: Function Explode does not exist"
+  check ue.assets("Car")[1].path = "/Game/Cars/Car.Car"
+  check ue.together([{object: new_car, function: "A"}, {object: new_car.path, function: "B"}]) = [{ReturnValue: "A"}, {ReturnValue: "B"}]
+end
+
+test "nobody there"
+  check starts(_fails(() -> unreal.connect("http://127.0.0.1:1")), "Unreal does not answer")
+end

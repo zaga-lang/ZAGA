@@ -1,0 +1,184 @@
+# Tell Unreal Engine what to do from a Zaga program.
+#   use "unreal"
+#   ue = unreal.connect()
+#   car = ue.find("Car")
+#   car.move(0, 0, 100)
+# The Unreal Editor must be open, with the plugin Remote Control API, and its server started (WebControl.StartServer).
+# Names that Unreal reads are in quotes, so that their capitals stay.
+# Positions are in centimetres, as in Unreal: x forward, y right, z up. Everything here is written in Zaga and works from Zaga 0.12 on.
+
+task connect(address = "http://127.0.0.1:30010")
+  ue = Unreal(pattern.replace(trim(address), `/+$`, ""))
+  ue.check()
+  give ue
+end
+
+type Unreal(address)
+  wait = 30                                # seconds an answer may take
+  _world = ""
+
+  task check()
+    r = nothing
+    try
+      r = web.fetch({url: "{self.address}/remote/info", wait: 5})
+    catch e
+      fail "Unreal does not answer at {self.address}. Open your project in the Unreal Editor, turn on the plugin Remote Control API, and write  WebControl.StartServer  in its console (Cmd at the bottom)."
+    end
+    if r.status != 200 then fail "Unreal answered {r.status} at {self.address}"
+  end
+
+  task _put(path, body)
+    r = web.fetch({method: "PUT", url: self.address + path, body: body, wait: self.wait})
+    if r.status != 200
+      why = r.text
+      try
+        why = get(json.read(r.text), "errorMessage", r.text)
+      catch e
+      end
+      fail "Unreal says: {why}"
+    end
+    if trim(r.text) = "" then give {}
+    give json.read(r.text)
+  end
+
+  # ---------- the plain ways: any object, any task, any setting ----------
+
+  task call(object, function, parameters = {})
+    give self._put("/remote/object/call", {"objectPath": _path(object), "functionName": function, "parameters": parameters, "generateTransaction": false})
+  end
+  task get(object, property)
+    r = self._put("/remote/object/property", {"objectPath": _path(object), "propertyName": property, "access": "READ_ACCESS"})
+    give get(r, property, r)
+  end
+  task set(object, property, value)
+    v = {}
+    v[property] = value
+    self._put("/remote/object/property", {"objectPath": _path(object), "propertyName": property, "access": "WRITE_ACCESS", "propertyValue": v})
+  end
+  task describe(object)                    # what it has: its settings and tasks
+    give self._put("/remote/object/describe", {"objectPath": _path(object)})
+  end
+  task together(calls)                     # many calls at once, each {object, function, parameters}: quicker than one by one
+    requests = []
+    for each i, c in calls
+      add {"RequestId": i, "URL": "/remote/object/call", "Verb": "PUT", "Body": {"objectPath": _path(c.object), "functionName": c.function, "parameters": get(c, "parameters", {})}} to requests
+    end
+    r = self._put("/remote/batch", {"Requests": requests})
+    out = []
+    for each x in get(r, "Responses", [])
+      if x.ResponseCode != 200 then fail "Unreal says: {get(x.ResponseBody, "errorMessage", x.ResponseBody)}"
+      add x.ResponseBody to out
+    end
+    give out
+  end
+
+  # ---------- the level ----------
+
+  task _editor(function, parameters = {})  # the editor's own helpers: the newer way first, then the older one
+    try
+      give self.call("/Script/UnrealEd.Default__EditorActorSubsystem", function, parameters)
+    catch e
+      give self.call("/Script/EditorScriptingUtilities.Default__EditorLevelLibrary", function, parameters)
+    end
+  end
+  task actors()                            # everything in the open level
+    out = []
+    for each p in get(self._editor("GetAllLevelActors"), "ReturnValue", [])
+      add _actor(self, p) to out
+    end
+    give out
+  end
+  task find(name)                          # the first thing whose name has this in it
+    all = self.actors()
+    for each a in all
+      if lower(a.name) = lower(name) then give a
+    end
+    for each a in all
+      if lower(name) in lower(a.name) or lower(name) in lower(a.label()) then give a
+    end
+    fail "There is nothing called {name} in the level"
+  end
+  task make(kind, x = 0, y = 0, z = 0)     # a new thing, from a class or a Blueprint, for example "/Game/Cars/Car.Car_C"
+    r = self._editor("SpawnActorFromClass", {"ActorClass": _path(kind), "Location": _xyz(x, y, z), "Rotation": {"Pitch": 0, "Yaw": 0, "Roll": 0}})
+    give _actor(self, r.ReturnValue)
+  end
+  task remove(actor)
+    self._editor("DestroyActor", {"ActorToDestroy": _path(actor)})
+  end
+  task assets(query = "", kind = "")       # what is in the Content Browser, for example  ue.assets("Car", "Blueprint")
+    filter = {"RecursivePaths": true, "RecursiveClasses": true}
+    if kind != "" then filter["ClassNames"] = [kind]
+    out = []
+    for each a in get(self._put("/remote/search/assets", {"Query": query, "Filter": filter}), "Assets", [])
+      add {name: a.Name, kind: a.Class, path: a.Path} to out
+    end
+    give out
+  end
+  task console(command)                    # a command for Unreal's console, for example  "r.ScreenPercentage 50"
+    if self._world = "" then self._world = get(self.call("/Script/UnrealEd.Default__UnrealEditorSubsystem", "GetEditorWorld"), "ReturnValue", "")
+    self.call("/Script/Engine.Default__KismetSystemLibrary", "ExecuteConsoleCommand", {"WorldContextObject": self._world, "Command": command})
+  end
+end
+
+task _actor(ue, path)
+  a = Actor(ue, path)
+  a.name = pattern.replace(path, `^.*[.:]`, "")
+  give a
+end
+
+type Actor(ue, path)
+  name = ""
+  task show()
+    give "Actor {self.name}"
+  end
+  task label()                             # the name the Outliner shows
+    try
+      give get(self.ue.call(self.path, "GetActorLabel"), "ReturnValue", self.name)
+    catch e
+      give self.name
+    end
+  end
+  task call(function, parameters = {})
+    give self.ue.call(self.path, function, parameters)
+  end
+  task get(property)
+    give self.ue.get(self.path, property)
+  end
+  task set(property, value)
+    self.ue.set(self.path, property, value)
+  end
+  task place()                             # where it is: {x, y, z}
+    p = self.call("K2_GetActorLocation").ReturnValue
+    give {x: p.X, y: p.Y, z: p.Z}
+  end
+  task move_to(x, y, z)
+    self.call("K2_SetActorLocation", {"NewLocation": _xyz(x, y, z), "bSweep": false, "bTeleport": true})
+  end
+  task move(x, y, z)                       # so far from where it is
+    self.call("K2_AddActorWorldOffset", {"DeltaLocation": _xyz(x, y, z), "bSweep": false, "bTeleport": true})
+  end
+  task turning()                           # how it is turned, in degrees: {pitch, yaw, roll}
+    r = self.call("K2_GetActorRotation").ReturnValue
+    give {pitch: r.Pitch, yaw: r.Yaw, roll: r.Roll}
+  end
+  task turn_to(yaw, pitch = 0, roll = 0)
+    self.call("K2_SetActorRotation", {"NewRotation": {"Pitch": pitch, "Yaw": yaw, "Roll": roll}, "bTeleportPhysics": true})
+  end
+  task turn(yaw, pitch = 0, roll = 0)      # so far from how it is turned
+    self.call("K2_AddActorWorldRotation", {"DeltaRotation": {"Pitch": pitch, "Yaw": yaw, "Roll": roll}, "bSweep": false, "bTeleport": true})
+  end
+  task size(x, y = x, z = x)               # 1 is as it was made
+    self.call("SetActorScale3D", {"NewScale3D": _xyz(x, y, z)})
+  end
+  task hide(yes = true)
+    self.call("SetActorHiddenInGame", {"bNewHidden": yes})
+  end
+end
+
+task _path(x)
+  if kind(x) = "text" then give x
+  give x.path
+end
+task _xyz(x, y, z)
+  give {"X": x, "Y": y, "Z": z}
+end
