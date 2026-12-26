@@ -410,6 +410,7 @@ file.delete("shop.data")
 | `crypto` | `hash` `sign` `same` `random` |
 | `system` | `args` `env` `run` `open` `exit` `name` `folder` |
 | `library` | `open` `room`: libraries written in other languages |
+| `learn` | `table` `pictures` `writer` `net` `open`: models that learn on your computer |
 
 A pattern describes text. Write it inside backticks, so that `{ }` and `\` stay as they are:
 
@@ -491,6 +492,62 @@ say pow(2, 10)
 This calls any library that can be called from C. Say what each value is: `int` `uint` `int64` `uint64` `short` `byte` `double` `float` `bool` `text`
 `wide` (text for Windows) `pointer` or `nothing`. `library.room(256)` is memory that a library can write into. A wrong kind can end the program
 at once, without a word: here nobody looks after you.
+
+## Models that learn
+
+Zaga can learn from examples, on your own computer: nothing is sent anywhere, and it costs nothing. It needs no graphics card.
+
+**From a table.** Which name of the table should it tell from the others?
+
+```zaga
+houses = []
+for i from 1 to 300
+  rooms = random(1, 6)
+  size = random(30, 200)
+  add {rooms: rooms, size: size, price: size * 2 + rooms * 10} to houses
+end
+
+model = learn.table(houses, "price")
+say model.train({minutes: 0.05})
+say model.guess({rooms: 3, size: 100})
+```
+
+It holds some lines back while it learns, and `train` says how it does with those: `off` is how far away its numbers usually are, `right` the share
+of right answers when the answer is a word or true and false. `model.chances(x)` says how sure it is, `model.test(rows)` tries it with other lines, and
+`model.about()` tells what it looks at. Names in which every line has a value of its own, such as order numbers, are left out.
+
+**From pictures, and from texts.**
+
+```zaga norun
+animals = learn.pictures("animals")            # with folders in it: animals/cat, animals/dog, …
+say animals.train({minutes: 10})
+say animals.guess("photo.jpg"), animals.chances("photo.jpg")
+animals.save("animals.model")
+
+poet = learn.writer(file.read("poems.txt"), "middle")
+poet.train({minutes: 30, show: r -> say "{round(r.part * 100)} %, {r.loss}"})
+say poet.write("In the morning", 300)
+same = learn.open("animals.model")
+```
+
+About fifty pictures of each kind are a beginning; more, and more different ones, are better. A writer learns to put letters and words together as your text does. It is
+small, so it does not know the world and cannot answer questions; for that, ask a large one with the package `ai`.
+
+`train` may get `minutes`, or `rounds` (how often it goes through everything), `speed`, and `show`, a task that is told how far it is about twice a second.
+When that task gives `false`, learning ends there. To let a window go on meanwhile, learn in a job: `work.start(() -> model.train())`. The same numbers
+come out each time after `math.seed(1)` only when it learns by `rounds`.
+
+**A net of your own.** Questions and answers are lists of numbers; an answer may be a word too:
+
+```zaga
+math.seed(1)
+net = learn.net([learn.dense(8, "tanh"), learn.dense(1)])
+net.train([[0, 0], [0, 1], [1, 0], [1, 1]], [0, 1, 1, 0], {rounds: 1500, speed: 0.02})
+say round(net.guess([0, 1])), round(net.guess([1, 1]))
+```
+
+The layers are `dense(many, bend)`, `conv(many, bend, wide)`, `pool()`, `flat()`, `level()` and `drop(part)`; the bends are `relu`, `gelu`, `tanh` and `sigmoid`. For
+`conv` each question is a picture: a list of lines, each a list of points, each a list of colors.
 
 ## A window with buttons
 
@@ -941,5 +998,5 @@ A copy of `zaga.exe` with another name runs the file of that name beside it: `Te
 ## What Zaga does not have yet
 
 A meeting place on the internet that is always open (one player's computer or a server of your own keeps the room), game consoles (their makers only let licensed
-studios build for them), programs for iPhones and Android phones that can be put into their shops (`zaga share` lets phones join in, though), and training
-large AI models.
+studios build for them), programs for iPhones and Android phones that can be put into their shops (`zaga share` lets phones join in, though), and learning on
+a graphics card, which large models need.
