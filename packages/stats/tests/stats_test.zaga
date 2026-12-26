@@ -1,0 +1,50 @@
+use "../main" as stats
+
+sales = [{town: "Yangon", price: 10, sold: 5}, {town: "Mandalay", price: 20, sold: 4}, {town: "Yangon", price: 30, sold: 3}, {town: "Yangon", price: 40, sold: 1}, {town: "", price: nothing, sold: 9}]
+
+test "one list"
+  l = [2, 4, 4, 4, 5, 5, 7, 9]
+  check stats.average(l) = 5
+  check stats.middle(l) = 4.5 and stats.middle([3, 1, 2]) = 2
+  check round(stats.spread(l), 6) = 2.13809
+  check stats.part([1, 2, 3, 4, 5], 0.9) = 4.6 and stats.part([7], 0.3) = 7
+  check stats.most(["b", "a", "b"]) = "b"
+  check stats.odd([10, 11, 12, 11, 10, 95]) = [95]
+  check stats.average(sales, "price") = 25
+end
+
+test "how often"
+  c = stats.counts(sales, "town")
+  check c[1] = {value: "Yangon", count: 3} and length(c) = 3
+  s = stats.steps([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11], 5)
+  check map(s, x -> x.count) = [2, 2, 2, 2, 3] and s[1].name = "1"
+  check stats.steps([4, 4]) = [{from: 4, to: 4, name: "4", count: 2}]
+end
+
+test "two things"
+  check round(stats.together(sales, "price", "sold"), 4) = -0.9827
+  k = stats.line([{x: 1, y: 3}, {x: 2, y: 5}, {x: 3, y: 7}], "x", "y")
+  check k.slope = 2 and k.start = 1 and k.fits = 1 and k.at(10) = 21
+  check stats.next([100, 102, 104], 2) = [106, 108]
+  check stats.smooth([3, 6, 9, 12], 2) = [3, 4.5, 7.5, 10.5]
+end
+
+test "a whole table"
+  g = stats.by_group(sales, "town", "price", "average")
+  check g[1].town = "Yangon" and round(g[1].price, 4) = 26.6667 and g[3].price = nothing
+  check stats.by_group(sales, "town", "price", "count")[1].count = 3
+  s = stats.summary(sales)
+  check s[1] = {name: "town", filled: 4, different: 2, most: "Yangon"}
+  check s[2].middle = 25 and s[2].filled = 4 and s[3].greatest = 9
+end
+
+test "when something is wrong"
+  for each f in [() -> stats.average([]), () -> stats.line([{x: 1, y: 1}, {x: 1, y: 2}], "x", "y"), () -> stats.by_group(sales, "town", "price", "nice"), () -> stats.average(sales, "none")]
+    try
+      f()
+      check false
+    catch e
+      check e.message != ""
+    end
+  end
+end

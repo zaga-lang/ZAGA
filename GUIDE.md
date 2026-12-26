@@ -2,6 +2,12 @@
 
 Every example here can be pasted into a file ending in `.zaga` and run with `zaga file.zaga`.
 
+On Windows, open the installer. On macOS and Linux, write this in a terminal; it installs Zaga for you only:
+
+```
+curl -fsSL https://raw.githubusercontent.com/zaga-lang/ZAGA/main/install.sh | sh
+```
+
 ## The basics
 
 ```zaga
@@ -188,6 +194,32 @@ say length(su.history)
 Things made from a type are shared: two names can point at the same one. `start()` runs when one is made, and
 `show()` decides how it looks as text.
 
+A type can come from another one. It then has everything that the other one has, and changes or adds what is different:
+
+```zaga
+type Animal(name, age = 1)
+  sound = "..."
+  task speak()
+    give "{self.name} says {self.sound}"
+  end
+end
+
+type Dog(name, breed) from Animal
+  sound = "Woof"
+  task speak()
+    give Animal.speak(self) + ", loudly"
+  end
+end
+
+rex = Dog("Rex", "Labrador")
+say rex.speak(), rex.age
+say kind(rex), kind(rex, Animal)
+```
+
+`Animal.speak(self)` is the task as the other type has it. Without brackets, `type Puppy from Dog` takes what `Dog` takes.
+`kind(x, Animal)` is true for animals and for everything that comes from them. The other type may stand in another file:
+`type Cat(name) from zoo.Animal`.
+
 ## When something goes wrong
 
 ```zaga
@@ -230,6 +262,33 @@ Jobs take turns: another one goes on whenever this one waits for the web, for ti
 between two lines that do not wait, so jobs can safely change the same names. A program ends when its jobs have ended.
 `web.serve` answers visitors in this way too: a slow answer to one does not hold up the others.
 
+### All the cores of the computer
+
+Jobs take turns, so they help when something is waited for. When there is much to work out, `work.split` does a task for everything in a
+list on all cores at once:
+
+```zaga
+task primes(upto)
+  n = 0
+  for i from 2 to upto
+    ok = true
+    for j from 2 to floor(sqrt(i))
+      if i % j = 0
+        ok = false
+        stop
+      end
+    end
+    if ok then n += 1
+  end
+  give n
+end
+say work.split([1000, 2000, 3000, 4000], primes)
+```
+
+The answers come back in the order of the list. Each core works with a copy of all names, as they were when it began: what a task
+changes there stays there, and only what it gives comes back. Open files and databases inside the task, not before. A third value says how
+many cores to use. For very small things the copying takes longer than the work, so give each core something to do.
+
 ## Bigger projects
 
 `zaga new shop` makes a folder with a `project.json`, a `main.zaga` and a `tests` folder.
@@ -255,6 +314,23 @@ zaga add kit
 ```
 
 Then it is there like a file of your own: `use "kit"`. Every public project on GitHub that holds Zaga files works too.
+
+Three packages come with Zaga, and need no internet to be added:
+
+| | |
+|---|---|
+| `kit` | for games: buttons, menus, a small map, a camera, missions, tunes and sparks |
+| `ai` | asks an AI service: Google Gemini, OpenAI, or Ollama on your own computer |
+| `stats` | average, middle, spread, trends, groups and a summary of a table |
+
+```zaga norun
+use "ai"
+use "stats"
+bot = ai.gemini()                                        # the key comes from ai-keys.json, never from the program
+say bot.ask("Three names for a tea shop?")
+bill = bot.record("Two teas for 500 and a cake for 1200", {items: [{name: "Tea", count: 1, price: 500}]})
+say stats.average(bill.items, "price")
+```
 
 | | |
 |---|---|
@@ -314,18 +390,26 @@ file.delete("shop.data")
 
 | Tool | What it has |
 |---|---|
-| `file` | `read` `write` `lines` `append` `exists` `delete` `list` `folder` |
+| `file` | `read` `write` `lines` `append` `exists` `delete` `list` `folder` `copy` `move` `info` `address` |
 | `json` | `read` `write` |
 | `time` | `now` `today` `read` `text` `parts` `add(t, 1, "month")` `days(from, to)` `running` `wait` |
 | `math` | `pi` `sin` `cos` `tan` `log` and more |
-| `work` | `start` `all` |
+| `work` | `start` `all` `split` `cores` |
 | `csv` | `read` a table with names in its first line, `write` |
 | `pattern` | `fits` `find` `all` `replace` |
 | `bits` | `and` `or` `xor` `left` `right` |
 | `data` | `open`, then `add` `get` `all` `find` `change` `remove` `count` `tables` `close` |
-| `web` | `get` `post` `fetch` `serve` `window` `escape` `encode` `form` |
+| `sql` | `open`, then `read` `one` `write` `add` `tables` `together` `close` |
+| `excel` | `read` `write` `rows` `sheets` |
+| `pdf` | `read` `write` |
+| `picture` | `open` `new` `make` `text`, then `resize` `fit` `crop` `turn` `mirror` `gray` `bright` `fade` `paste` `color` `save` |
+| `mail` | `send` |
+| `zip` | `pack` `unpack` `list` |
+| `window` | a window with buttons and fields: see below |
+| `web` | `get` `post` `fetch` `save` `serve` `window` `escape` `encode` `form` `to64` `from64` |
 | `crypto` | `hash` `sign` `same` `random` |
-| `system` | `args` `env` `run` `exit` `name` `folder` |
+| `system` | `args` `env` `run` `open` `exit` `name` `folder` |
+| `library` | `open` `room`: libraries written in other languages |
 
 A pattern describes text. Write it inside backticks, so that `{ }` and `\` stay as they are:
 
@@ -351,9 +435,109 @@ web.serve(8080, answer)
 Always put `web.escape( )` around anything a visitor typed. `web.serve(8080, answer, "everyone")` also lets other
 devices on your network in.
 
+In a test (`zaga test`), `web.serve` does not wait, so that the test can ask for a page and look at the answer. A program can also answer
+with JSON and a number: `give {status: 201, json: {id: 5}}`.
+
+Names in data from elsewhere may have capitals. `answer.createdAt` finds them, although Zaga itself does not care about capitals.
+
+### Excel, PDF, pictures, zip and mail
+
+```zaga norun
+rows = [{name: "Tea", price: 500, sold: 12}, {name: "Coffee", price: 1200, sold: 5}]
+excel.write("sales.xlsx", {"Sales": rows, "Sum": [["All", {formula: "SUM(Sales!C2:C3)"}]]})
+say excel.read("sales.xlsx")[1].name
+
+pdf.write("sales.pdf", ["# Sales", "Everything we sold today:", rows, "---", "## Next page"])
+say pdf.read("sales.pdf")[1]
+
+photo = picture.open("shop.jpg")
+photo.fit(800, 600).paste(picture.text("Tea Shop", 40, "white"), 20, 20).save("small.jpg")
+
+zip.pack("all.zip", ["sales.xlsx", "sales.pdf", "small.jpg"])
+mail.send({user: "su@gmail.com", password: system.env("MAIL_KEY")},
+  {to: "min@example.com", subject: "Today", text: "Here it is.", files: ["all.zip"]})
+```
+
+`excel.read` takes the first line as names; `excel.rows` gives the bare lines. Dates are text such as `"2026-12-26"`. A PDF is a list of
+titles (`# `), lines, points (`- `), tables and pictures, or one text of HTML; for writing it Edge, Chrome or Chromium has to be on the computer,
+and Windows has Edge. Many mail services want an *app password* here, not the one you sign in with. For a service that Zaga does not know, add
+`server: "mail.example.com:587"`. Keep passwords out of your programs.
+
+### SQL
+
+`data` is enough for most programs. When you know SQL, or have a file of SQLite already:
+
+```zaga norun
+shop = sql.open("shop.db")
+shop.write("create table if not exists tea (id integer primary key, name text, price real)")
+shop.add("tea", [{name: "Green", price: 500}, {name: "Black", price: 400}])
+for each t in shop.read("select * from tea where price > ? order by price", 300)
+  say t.name, t.price
+end
+shop.together(() -> shop.write("update tea set price = price + 50"))
+```
+
+Put a `?` where a value goes, never the value itself: then nobody can smuggle in a command. `together` does all of it, or, when something goes
+wrong, nothing. Windows and macOS have SQLite; on Linux it is the package `libsqlite3-0`.
+
+### Libraries of other languages
+
+```zaga norun
+m = library.open(["msvcrt.dll", "libm.so.6", "libSystem.dylib"])
+pow = m.task("pow", ["double", "double"], "double")
+say pow(2, 10)
+```
+
+This calls any library that can be called from C. Say what each value is: `int` `uint` `int64` `uint64` `short` `byte` `double` `float` `bool` `text`
+`wide` (text for Windows) `pointer` or `nothing`. `library.room(256)` is memory that a library can write into. A wrong kind can end the program
+at once, without a word: here nobody looks after you.
+
+## A window with buttons
+
+A task says what is in the window. It runs again after everything a person does there, so what you see always fits your values:
+
+```zaga norun
+drinks = [{name: "Tea", price: 500}]
+
+task show()
+  window.title("Tea shop")
+  window.row(2)
+  name = window.field("Name")
+  price = window.number("Price", 500, 0)
+  if window.button("Add", "main") and name != ""
+    add {name: name, price: price} to drinks
+    window.set("Name", "")
+    window.tell("{name} is on the list")
+  end
+  chosen = window.table(drinks)
+  if chosen != nothing then window.tell("{chosen.name} costs {chosen.price}")
+  window.chart(drinks, "name", "price")
+end
+
+window.open(show, "Tea shop", 520, 700)
+```
+
+| `window` | |
+|---|---|
+| `title` `heading` `text` `note` | words, from large to small; a color may follow |
+| `field(name, first, hint)` `long` `password` `date` | fields to write in; they give the text |
+| `number(name, first, least, most, step)` `slider(name, least, most, first, step)` | numbers |
+| `tick(name)` `choice(name, list, first)` `tabs(list)` | choosing; `tabs` stands at the top |
+| `button(name, "main")` | true once, right after it was pressed; `"danger"` is for deleting |
+| `file(name, [".jpg"])` | gives a copy of the chosen file, or `nothing` |
+| `table(rows, columns)` | gives the record whose line was pressed, or `nothing` |
+| `chart(rows, "month", ["tea", "cake"], "line")` | bars or lines |
+| `picture(file, wide)` `progress(0.4)` `line()` `link(name, address)` | |
+| `row(3)` | the next three stand side by side |
+| `set(name, value)` | puts something else into a field |
+| `tell(text)` `again(seconds)` `color("#0b6758")` `close()` | a message; run again by itself; the color; the end |
+
+Two fields need two names. What should last must be kept outside the task, as `drinks` is here. The program goes on after `window.open` when the window
+is closed. On Windows it is a real window. On macOS and Linux it is one of Chrome, Edge or Chromium, or a page in the web browser.
+
 ## A program with a window
 
-The same pages can live in a window of their own instead of a browser. The program goes on when the window is closed:
+When you know HTML, the same pages as above can live in a window of their own instead of a browser. The program goes on when the window is closed:
 
 ```zaga norun
 kept_in = system.folder("Tea Shop") + "/shop.data"
@@ -668,7 +852,7 @@ named `languages` next to your program, and it works.
 | `zaga run`, `zaga test` | run the project in this folder, or its tests |
 | `zaga check` | look for all mistakes without running, and for names that nothing uses |
 | `zaga tidy` | set the indentation right |
-| `zaga debug file.zaga` | go one line at a time and look inside |
+| `zaga debug file.zaga` | go one line at a time and look inside; Zaga Editor does it with buttons |
 | `zaga build` | make a program that runs on a computer without Zaga |
 | `zaga share game.zaga` | let others play with you, on phones too; with `internet` after it, also from far away |
 | `zaga rooms` | keep rooms for games, on a server of your own |
@@ -690,6 +874,9 @@ a `.zaga` file, and `zaga edit hello.zaga` starts it too. It needs no internet a
   where something was made. **Words**, on the left, lists everything Zaga knows.
 - **Run** (F5) saves and starts the program. What it says is on the right, and there you answer its questions. A click on a
   mistake goes to its line. When a file is a part of the program that ran last, the whole program runs again.
+- **Line by line** (F10) stops before each line and shows what every name holds; what just changed is marked. **Next line** (F10) goes on by one,
+  **Into the task** (F11) also goes into the tasks it calls, and **Go on** (F5) runs to the next stop. Press a line number, or F9, to put a stop there.
+  You can also work something out in between, such as `total * 2`.
 - Under **More**: play with friends, run the tests, make a program of its own, add a package, tidy the lines, write the program in
   another human language, find and replace, and the language of the window (any of the 27), light or dark, and the size of the letters.
 - What you have not saved is still there when you open the window again.
@@ -697,6 +884,7 @@ a `.zaga` file, and `zaga edit hello.zaga` starts it too. It needs no internet a
 | Keys | What they do |
 |---|---|
 | F5, Shift+F5 | run, stop |
+| F10, F11, Shift+F11, F9 | next line, into the task, out of it, a stop at this line |
 | Ctrl+S, Ctrl+N, Ctrl+O, Ctrl+W | save, new, open, close |
 | Ctrl+F, F8 | find, go to the next mistake |
 | Ctrl+Space, F12 | what can stand here, where it was made |
@@ -753,5 +941,5 @@ A copy of `zaga.exe` with another name runs the file of that name beside it: `Te
 ## What Zaga does not have yet
 
 A meeting place on the internet that is always open (one player's computer or a server of your own keeps the room), game consoles (their makers only let licensed
-studios build for them), using more than one processor for one program, ready-made buttons and forms of its own (use `web.window` for those), and
-calling libraries written in other languages directly (`system.run` can start other programs).
+studios build for them), programs for iPhones and Android phones that can be put into their shops (`zaga share` lets phones join in, though), and training
+large AI models.

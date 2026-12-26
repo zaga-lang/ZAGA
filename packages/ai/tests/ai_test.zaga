@@ -1,0 +1,132 @@
+use "../main" as ai
+
+# A service of our own that answers the way the real ones do.
+heard = []
+busy = 0
+task service(r)
+  add r to heard
+  if get(r.headers, "authorization", "") = "Bearer wrong" then give {status: 401, json: {error: {message: "Bad key"}}}
+  if busy > 0
+    busy -= 1
+    give {status: 503, headers: {"Retry-After": "0"}, text: "busy"}
+  end
+  if r.path = "/v1/models" then give {json: {data: [{id: "models/small"}, {id: "big"}]}}
+  if r.path = "/v1/embeddings"
+    out = []
+    for each i, x in r.json.input
+      add {index: i - 1, embedding: [length(x), if starts(x, "t") then 9 else 0, 1]} to out
+    end
+    give {json: {data: reverse(out)}}
+  end
+  last = r.json.messages[length(r.json.messages)].content
+  if r.json.model = "nope" then give {status: 404, json: [{error: {message: "no such model"}}]}
+  if get(r.json, "stream", false)
+    give {text: "data: {json.write({choices: [{delta: {role: "assistant", content: ""}}]})}\n\ndata: {json.write({choices: [{delta: {content: "Tea "}}]})}\n\ndata: {json.write({choices: [{delta: {content: "လက်ဖက်ရည်"}}]})}\n\ndata: {json.write({choices: []})}\n\ndata: [DONE]\n\n"}
+  end
+  words = "You said: {if kind(last) = "list" then last[1].text + " with " + slice(last[2].image_url.url, 1, 15) else last}"
+  if get(r.json, "response_format", nothing) != nothing then words = "```json\n" + json.write({drinks: [{name: "Tea", price: 500}]}) + "\n```"
+  give {json: {choices: [{message: {role: "assistant", content: words}}], usage: {total_tokens: 7}}}
+end
+port = 18473
+web.serve(port, service)                # in a test this does not wait
+bot = ai.at("http://127.0.0.1:{port}/v1/", "right", "small")
+
+test "asking"
+  check bot.ask("hello") = "You said: hello"
+  check bot.used = 7
+  last = heard[length(heard)]
+  check last.headers.authorization = "Bearer right" and last.json.model = "small"
+  bot.rules = "Be short"
+  bot.more = {temperature: 0}
+  bot.ask("hi")
+  last = heard[length(heard)]
+  check last.json.messages[1] = {role: "system", content: "Be short"} and last.json.temperature = 0
+  bot.rules = ""
+  bot.more = {}
+end
+
+test "a picture goes along"
+  picture.new(4, 4, "red").save("small-test.png")
+  check bot.ask("What is it?", "small-test.png") = "You said: What is it? with data:image/png;"
+  file.delete("small-test.png")
+end
+
+test "words one by one"
+  got = []
+  check bot.ask("tea?", nothing, w -> add w to got) = "Tea လက်ဖက်ရည်"
+  check got = ["Tea ", "လက်ဖက်ရည်"]
+end
+
+test "a record"
+  r = bot.record("Tea is 500", {drinks: [{name: "Coffee", price: 1.5, hot: true}]})
+  check r.drinks[1].price = 500
+  s = heard[length(heard)].json.response_format.json_schema.schema
+  check s.properties.drinks.items.properties.hot.type = "boolean"
+  check s.properties.drinks.items.required = ["name", "price", "hot"]
+  check s.additionalProperties = false
+  check bot.more = {}
+end
+
+test "a talk remembers"
+  t = bot.talk("Be kind")
+  t.ask("one")
+  check t.ask("two") = "You said: two"
+  m = heard[length(heard)].json.messages
+  check map(m, x -> x.content) = ["Be kind", "one", "You said: one", "two"]
+  check bot.rules = ""
+  t.most = 3
+  t.ask("three")
+  check length(t.said) = 3
+end
+
+test "what means the same"
+  bot.meaning = "m"
+  check ai.alike([1, 0], [2, 0]) = 1 and ai.alike([1, 0], [0, 5]) = 0
+  l = [{name: "house"}, {name: "tea"}, {name: "tree"}]
+  n = bot.nearest("toe", l, "name", 2)
+  check n[1].item.name = "tea" and length(n) = 2
+  check length(bot.numbers("a")) = 3
+end
+
+test "when something goes wrong"
+  busy = 1
+  check bot.ask("again") = "You said: again"
+  bad = ai.at("http://127.0.0.1:{port}/v1", "wrong", "small")
+  try
+    bad.ask("x")
+    check false
+  catch e
+    check "does not take this key" in e.message and "Bad key" in e.message
+  end
+  bad = ai.at("http://127.0.0.1:{port}/v1", "right", "nope")
+  try
+    bad.ask("x")
+    check false
+  catch e
+    check "no such model" in e.message
+  end
+  bad.model = ""
+  try
+    bad.ask("x")
+    check false
+  catch e
+    check "Which model" in e.message and "small" in e.message or "big" in e.message
+  end
+  check bot.models() = ["big", "small"]
+end
+
+test "keys"
+  if system.env("OPENAI_API_KEY", "") = ""
+    try
+      ai.openai()
+      check false
+    catch e
+      check "ai-keys.json" in e.message
+    end
+    file.write("ai-keys.json", json.write({openai: "abc"}))
+    check ai.openai().key = "abc"
+    file.delete("ai-keys.json")
+  end
+  check ai.here("gemma3").address = "http://localhost:11434/v1"
+  check ai.openai("k").key = "k" and ai.gemini("k").model = "gemini-flash-latest"
+end

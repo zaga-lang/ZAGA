@@ -1,0 +1,257 @@
+# Ask an AI service from a program.
+#   use "ai"
+#   bot = ai.gemini()
+#   say bot.ask("Three names for a tea shop?")
+# Your key comes from  GEMINI_API_KEY  on this computer, or from a file  ai-keys.json  beside your program: {"gemini": "…"}
+# Never write a key into a program that you give to others. Everything here is written in Zaga and works from Zaga 0.10 on.
+
+_places = {
+  gemini: {address: "https://generativelanguage.googleapis.com/v1beta/openai", env: "GEMINI_API_KEY", model: "gemini-flash-latest", meaning: "gemini-embedding-001", get: "https://aistudio.google.com/apikey"},
+  openai: {address: "https://api.openai.com/v1", env: "OPENAI_API_KEY", model: "", meaning: "text-embedding-3-small", get: "https://platform.openai.com/api-keys"}
+}
+
+# ---------- who to ask ----------
+
+task gemini(key = "", model = "")          # Google Gemini
+  give _known("gemini", key, model)
+end
+task openai(key = "", model = "")          # OpenAI
+  give _known("openai", key, model)
+end
+task here(model = "")                      # Ollama, a program that runs AI models on this computer: no key and no internet
+  give Bot("http://localhost:11434/v1", "", model)
+end
+task at(address, key = "", model = "")     # any other service that speaks the way OpenAI does
+  give Bot(_without_end(address), key, model)
+end
+
+task _known(name, key, model)
+  p = _places[name]
+  b = Bot(p.address, _key(name, key), if model = "" then p.model else model)
+  b.meaning = p.meaning
+  give b
+end
+task _without_end(address)
+  give pattern.replace(trim(address), `/+$`, "")
+end
+task _key(name, key)
+  if key != "" then give key
+  p = _places[name]
+  k = system.env(p.env, "")
+  if k = "" and file.exists("ai-keys.json") then k = get(json.read(file.read("ai-keys.json")), name, "")
+  if k = "" then fail "A key is missing. Get one at {p.get}, then keep it in a file  ai-keys.json  beside your program:  " + `{"` + name + `": "your key"}`
+  give trim(k)
+end
+
+# ---------- asking ----------
+
+type Bot(address, key, model)
+  rules = ""                               # how it should answer, for example  "Answer in Burmese, in one sentence"
+  meaning = ""                             # the model for  same  and  nearest
+  wait = 180                               # seconds an answer may take
+  more = {}                                # anything else the service should get, for example  {temperature: 0.2}
+  used = 0                                 # how much was used so far, in tokens: that is what the services count
+
+  task ask(question, picture = nothing, show = nothing)   # with  show  the words come one by one, as they are made
+    give self.answer([{role: "user", content: _with(question, picture)}], show)
+  end
+
+  task answer(messages, show = nothing)
+    if self.model = "" then self.model = _first(self)
+    all = if self.rules = "" then messages else [{role: "system", content: self.rules}] + messages
+    body = {model: self.model, messages: all} + self.more
+    if show = nothing then give _words(self, _send(self, "/chat/completions", body))
+    text = ""
+    body.stream = true
+    _send(self, "/chat/completions", body, task(line)
+      if starts(line, "data:") and trim(slice(line, 6)) != "[DONE]"
+        piece = json.read(slice(line, 6))
+        for each c in get(piece, "choices", [])
+          w = get(get(c, "delta", {}), "content", "")
+          if w != nothing and w != ""
+            text += w
+            show(w)
+          end
+        end
+      end
+    end)
+    if text = "" then fail "The service gave no answer"
+    give text
+  end
+
+  # Gives a record that looks like the example:  bot.record("Tea 500, coffee 1200", {drinks: [{name: "Tea", price: 500}]})
+  task record(question, example, picture = nothing)
+    was = self.more
+    self.more = was + {response_format: {type: "json_schema", json_schema: {name: "answer", strict: true, schema: shape(example)}}}
+    try
+      words = self.answer([{role: "user", content: _with(question, picture)}])
+      self.more = was
+    catch e
+      self.more = was
+      fail e
+    end
+    try
+      give json.read(_inside(words))
+    catch e
+      fail "The answer is no record: {words}"
+    end
+  end
+
+  task talk(rules = "")                    # remembers what was said before
+    give Talk(self, rules)
+  end
+
+  task numbers(texts)                      # what a text means, as a list of numbers
+    l = if kind(texts) = "list" then texts else [texts]
+    if self.meaning = "" then fail "Which model tells what a text means? For example  bot.meaning = \"nomic-embed-text\""
+    out = []
+    for i from 1 to length(l) by 50
+      r = _send(self, "/embeddings", {model: self.meaning, input: slice(l, i, min(i + 49, length(l)))})
+      for each d in sort(r.data, d -> get(d, "index", 0))
+        add d.embedding to out
+      end
+    end
+    give if kind(texts) = "list" then out else out[1]
+  end
+
+  task nearest(words, list, part = nothing, many = 5)        # what in the list means nearly the same; the best first
+    if length(list) = 0 then give []
+    all = self.numbers([words] + map(list, x -> if part = nothing then text(x) else text(x[part])))
+    out = []
+    for each i, x in list
+      add {item: x, near: alike(all[1], all[i + 1])} to out
+    end
+    give slice(sort(out, x -> 0 - x.near), 1, min(many, length(out)))
+  end
+
+  task models()                            # the names of all models that this service has for you
+    r = _call(self, "GET", "/models", nothing, nothing)
+    give sort(map(r.data, m -> replace(m.id, "models/", "")))
+  end
+end
+
+type Talk(bot, rules)
+  said = []
+  most = 40                                # so many messages are remembered; older ones are forgotten
+  task ask(question, picture = nothing, show = nothing)
+    was = self.bot.rules
+    if self.rules != "" then self.bot.rules = self.rules
+    messages = self.said + [{role: "user", content: _with(question, picture)}]
+    try
+      words = self.bot.answer(messages, show)
+      self.bot.rules = was
+    catch e
+      self.bot.rules = was
+      fail e
+    end
+    self.said = messages + [{role: "assistant", content: words}]
+    if length(self.said) > self.most then self.said = slice(self.said, length(self.said) - self.most + 1, length(self.said))
+    give words
+  end
+end
+
+task alike(a, b)                           # 1: two lists of numbers point the same way, 0: they have nothing in common
+  ab = 0
+  aa = 0
+  bb = 0
+  for each i, x in a
+    y = b[i]
+    ab += x * y
+    aa += x * x
+    bb += y * y
+  end
+  give if aa = 0 or bb = 0 then 0 else ab / sqrt(aa * bb)
+end
+
+task shape(example)                        # how a record must look, made from an example of it
+  when kind(example)
+    is "record"
+      p = {}
+      for each k, v in example
+        p[k] = shape(v)
+      end
+      give {type: "object", properties: p, required: keys(example), "additionalProperties": false}
+    is "list"
+      give {type: "array", items: if length(example) = 0 then {type: "string"} else shape(example[1])}
+    is "number" then give {type: "number"}
+    is "truth" then give {type: "boolean"}
+    else give {type: "string"}
+  end
+end
+
+# ---------- how it is done ----------
+
+task _with(question, picture)
+  if picture = nothing then give text(question)
+  parts = [{type: "text", text: text(question)}]
+  for each p in if kind(picture) = "list" then picture else [picture]
+    a = if starts(p, "http://") or starts(p, "https://") or starts(p, "data:") then p else file.address(p)
+    add {type: "image_url", image_url: {url: a}} to parts
+  end
+  give parts
+end
+
+task _words(bot, r)
+  bot.used += get(get(r, "usage", {}), "total_tokens", 0)
+  c = get(r, "choices", [])
+  w = if length(c) = 0 then nothing else get(c[1].message, "content", nothing)
+  if w = nothing or w = "" then fail "The service gave no answer. It may have been too long, or not allowed"
+  give w
+end
+task _inside(words)                        # some models put ``` around what they give
+  m = pattern.find(words, "(?s)```(?:json)?\\s*(.*?)```")
+  give if m = nothing then words else m.parts[1]
+end
+
+task _send(bot, path, body, lines = nothing)
+  give _call(bot, "POST", path, body, lines)
+end
+
+task _call(bot, method, path, body, lines)
+  h = if bot.key = "" then {} else {"Authorization": "Bearer {bot.key}"}
+  rest = [2, 6]                            # a service that is busy is asked again
+  while true
+    r = web.fetch({method: method, url: bot.address + path, headers: h, body: body, wait: bot.wait, lines: lines})
+    if r.status < 300 then give if lines = nothing then json.read(r.text) else nothing
+    if r.status in [429, 500, 502, 503, 504, 529] and length(rest) > 0
+      time.wait(min(number(get(r.headers, "retry-after", ""), rest[1]), 30))
+      rest = slice(rest, 2, length(rest))
+    else
+      fail _why(bot, r)
+    end
+  end
+end
+
+task _why(bot, r)
+  words = r.text
+  try
+    e = json.read(r.text)
+    if kind(e) = "list" then e = e[1]
+    e = get(e, "error", e)
+    words = if kind(e) = "record" then get(e, "message", r.text) else e
+  catch e
+    words = slice(words, 1, min(300, length(words)))
+  end
+  first = "The service did not understand"
+  when r.status
+    is 401, 403 then first = "The service does not take this key"
+    is 404 then first = "There is no model called {bot.model} there. bot.models() gives the names"
+    is 429 then first = "The service was asked too often, or what is free is used up. Try again later"
+    is 500 to 599 then first = "The service has a problem of its own. Try again later"
+  end
+  give "{first} ({r.status}: {trim(text(words))})"
+end
+
+task _first(bot)                           # on this computer the first model that is there will do
+  l = []
+  if "localhost:11434" in bot.address
+    try
+      l = bot.models()
+    catch e
+      fail "Ollama does not answer on this computer. Get it at https://ollama.com, then write  ollama pull gemma3  in a terminal"
+    end
+    if length(l) = 0 then fail "Ollama has no model yet. Write  ollama pull gemma3  in a terminal"
+    give l[1]
+  end
+  fail "Which model? Write its name, for example  bot.model = \"{join(slice(bot.models(), 1, 1), "")}\".  bot.models() gives all names"
+end

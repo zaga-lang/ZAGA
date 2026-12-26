@@ -1,0 +1,191 @@
+# What a list of numbers, or a table, has to tell.
+#   use "stats"
+#   sales = csv.read(file.read("sales.csv"))
+#   say stats.summary(sales)
+# A list may hold records too, with the name of what counts:  stats.average(sales, "price")
+# Everything here is written in Zaga and works from Zaga 0.10 on.
+
+# ---------- one list of numbers ----------
+
+task numbers(list, name = nothing)         # only the numbers; what is missing or no number is left out
+  l = if name = nothing then list else map(list, x -> get(x, name, nothing))
+  give filter(l, x -> kind(x) = "number")
+end
+task _some(list, name)
+  l = numbers(list, name)
+  if length(l) = 0 then fail "There are no numbers here" + if name = nothing then "" else " under the name {name}"
+  give l
+end
+
+task average(list, name = nothing)
+  l = _some(list, name)
+  give sum(l) / length(l)
+end
+task middle(list, name = nothing)          # as many are above as below
+  give part(list, 0.5, name)
+end
+task part(list, p, name = nothing)         # part(list, 0.9): nine of ten are not above this
+  if p < 0 or p > 1 then fail "The part is a number from 0 to 1, such as 0.9"
+  l = sort(_some(list, name))
+  at = 1 + (length(l) - 1) * p
+  low = floor(at)
+  give if low = length(l) then l[low] else l[low] + (l[low + 1] - l[low]) * (at - low)
+end
+task spread(list, name = nothing)          # how far the numbers usually are from the average
+  l = _some(list, name)
+  if length(l) = 1 then give 0
+  a = sum(l) / length(l)
+  s = 0
+  for each x in l
+    s += (x - a) * (x - a)
+  end
+  give sqrt(s / (length(l) - 1))
+end
+task most(list, name = nothing)            # what is there most often; not only for numbers
+  best = nothing
+  n = 0
+  for each c in counts(list, name)
+    if c.count > n
+      best = c.value
+      n = c.count
+    end
+  end
+  give best
+end
+task odd(list, name = nothing)             # numbers that are far away from all others
+  l = _some(list, name)
+  low = part(l, 0.25)
+  high = part(l, 0.75)
+  far = (high - low) * 1.5
+  give filter(l, x -> x < low - far or x > high + far)
+end
+
+# ---------- how often ----------
+
+task counts(list, name = nothing)          # [{value: "Tea", count: 12}, …], the most often first
+  seen = {}
+  out = []
+  for each x in list
+    v = if name = nothing then x else get(x, name, nothing)
+    k = text(v)
+    if k in seen
+      out[seen[k]].count += 1
+    else
+      add {value: v, count: 1} to out
+      seen[k] = length(out)
+    end
+  end
+  give sort(out, c -> 0 - c.count)
+end
+task steps(list, many = 10, name = nothing)   # how many numbers are in each of so many equal steps: for a chart
+  l = _some(list, name)
+  low = min(l)
+  wide = (max(l) - low) / many
+  if wide = 0 then give [{from: low, to: low, name: text(low), count: length(l)}]
+  out = map(range(1, many), i -> {from: low + wide * (i - 1), to: low + wide * i, name: _short(low + wide * (i - 1)), count: 0})
+  for each x in l
+    out[min(floor((x - low) / wide) + 1, many)].count += 1
+  end
+  give out
+end
+task _short(x)
+  give text(if abs(x) >= 100 then round(x) else round(x, 2))
+end
+
+# ---------- two things ----------
+
+task _pairs(list, x, y)
+  l = filter(list, r -> kind(get(r, x, nothing)) = "number" and kind(get(r, y, nothing)) = "number")
+  if length(l) < 2 then fail "At least two lines with both {x} and {y} are needed"
+  give l
+end
+task together(list, x, y)                  # from -1 to 1. Near 1: they grow together. Near -1: one grows, the other falls. Near 0: no line
+  l = _pairs(list, x, y)
+  a = average(l, x)
+  b = average(l, y)
+  ab = 0
+  aa = 0
+  bb = 0
+  for each r in l
+    dx = r[x] - a
+    dy = r[y] - b
+    ab += dx * dy
+    aa += dx * dx
+    bb += dy * dy
+  end
+  give if aa = 0 or bb = 0 then 0 else ab / sqrt(aa * bb)
+end
+
+type Straight(slope, start, fits)              # y = start + slope * x. fits: 1 is a perfect line, 0 is none
+  task at(x)
+    give self.start + self.slope * x
+  end
+end
+task line(list, x, y)                      # the straight line that comes nearest to all points
+  l = _pairs(list, x, y)
+  a = average(l, x)
+  b = average(l, y)
+  ab = 0
+  aa = 0
+  for each r in l
+    ab += (r[x] - a) * (r[y] - b)
+    aa += (r[x] - a) * (r[x] - a)
+  end
+  if aa = 0 then fail "All {x} are the same, so there is no line"
+  t = together(l, x, y)
+  give Straight(ab / aa, b - ab / aa * a, t * t)
+end
+task next(list, many = 1, name = nothing)  # what comes next, when the numbers go on as they did: [106, 108]
+  l = numbers(list, name)
+  points = []
+  for each i, v in l
+    add {x: i, y: v} to points
+  end
+  k = line(points, "x", "y")
+  give map(range(1, many), i -> k.at(length(l) + i))
+end
+task smooth(list, wide = 3, name = nothing)   # each number becomes the average of itself and those before it
+  l = numbers(list, name)
+  out = []
+  for each i, _x in l
+    add average(slice(l, max(1, i - wide + 1), i)) to out
+  end
+  give out
+end
+
+# ---------- a whole table ----------
+
+task by_group(list, name, what, how = "sum")   # one line for each group: by_group(sales, "town", "price", "average")
+  ways = {sum: sum, average: average, middle: middle, max: max, min: min, count: length}
+  if how not in ways then fail "{how} is not known here. There are: {join(keys(ways), ", ")}"
+  out = []
+  for each k, l in group(list, name)
+    n = if how = "count" then l else numbers(l, what)
+    r = {}
+    r[name] = k
+    r[if how = "count" then "count" else what] = if length(n) = 0 then nothing else ways[how](n)
+    add r to out
+  end
+  give out
+end
+task summary(list)                         # one line for each name in the table
+  names = []
+  for each r in list
+    for each k in keys(r)
+      if k not in names then add k to names
+    end
+  end
+  out = []
+  for each n in names
+    all = filter(map(list, r -> get(r, n, nothing)), x -> x != nothing and x != "")
+    l = numbers(all)
+    r = {name: n, filled: length(all)}
+    if length(l) > 0 and length(l) = length(all)
+      r = r + {average: round(average(l), 4), middle: middle(l), spread: round(spread(l), 4), least: min(l), greatest: max(l)}
+    else if length(all) > 0
+      r = r + {different: length(unique(all)), most: most(all)}
+    end
+    add r to out
+  end
+  give out
+end

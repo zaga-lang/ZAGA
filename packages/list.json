@@ -1,10 +1,28 @@
 {
+  "ai": {
+    "about": "Ask an AI service: questions, pictures, answers as records, long talks, and finding what means the same. For Google Gemini, OpenAI, Ollama on your own computer, and every service that speaks the same way",
+    "versions": {
+      "0.1.0": {
+        "file": "ai-0.1.0.zip",
+        "hash": "99eb498f736601c7d3baf20ebd4e4e198d88fa341a1f1ffcaf31223bf7793c43"
+      }
+    }
+  },
   "kit": {
     "about": "For games: buttons, menus, bars, a small map, a camera that follows, missions, helpers that find their way, tunes and sparks",
     "versions": {
       "0.1.0": {
         "file": "kit-0.1.0.zip",
         "hash": "7e8f1a8ebd5a8d797201c257191e4fc100eb22d78b05d2bdf42729ab59726488"
+      }
+    }
+  },
+  "stats": {
+    "about": "Numbers from data: average, middle, spread, how two things go together, a line through points and what comes next, groups, counts and a summary of a whole table",
+    "versions": {
+      "0.1.0": {
+        "file": "stats-0.1.0.zip",
+        "hash": "d7ea3e76ffb1e3592cd9a53f8bb74c68c1ed53103a12a5f3ce9a441c235043c3"
       }
     }
   }
