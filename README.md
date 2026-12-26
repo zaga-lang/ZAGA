@@ -5,7 +5,7 @@
 A small programming language that reads like plain words, with lessons that start from zero.
 You can write it in English, or in 26 other human languages.
 
-**[Download for Windows](https://github.com/zaga-lang/ZAGA/raw/main/download/Zaga-0.15.0.msi)** (version 0.15.0, 41 MB, 64-bit)
+**[Download for Windows](https://github.com/zaga-lang/ZAGA/raw/main/download/Zaga-0.15.1.msi)** (version 0.15.1, 41 MB, 64-bit)
 
 **macOS and Linux:** write this in a terminal. It installs Zaga for you only:
 
@@ -13,7 +13,7 @@ You can write it in English, or in 26 other human languages.
 curl -fsSL https://raw.githubusercontent.com/zaga-lang/ZAGA/main/install.sh | sh
 ```
 
-> This is an early version. 0.15.0 was tried on Linux, but not on Windows or a Mac yet. If something does not work, please tell us under
+> This is an early version. 0.15.1 was tried on Linux and on Windows 11, but not on a Mac yet. If something does not work, please tell us under
 > [Issues](https://github.com/zaga-lang/ZAGA/issues); the version before it is [here](https://github.com/zaga-lang/ZAGA/raw/main/download/Zaga-0.9.1.msi).
 
 ![Zaga Editor: a program, what it says, and the words that can come next](pictures/zaga-editor.png)
@@ -68,7 +68,7 @@ curl -fsSL https://raw.githubusercontent.com/zaga-lang/ZAGA/main/install.sh | sh
 
 You can remove it in Settings → Apps. Windows 11 has everything that is needed.
 
-On Debian, Ubuntu and their relatives there is also [a .deb file](https://github.com/zaga-lang/ZAGA/raw/main/download/zaga-0.15.0-amd64.deb) to open.
+On Debian, Ubuntu and their relatives there is also [a .deb file](https://github.com/zaga-lang/ZAGA/raw/main/download/zaga-0.15.1-amd64.deb) to open.
 On macOS and Linux the windows are those of Chrome, Edge or Chromium; without one of them, your web browser opens. To take Zaga away again
 there: `curl -fsSL https://raw.githubusercontent.com/zaga-lang/ZAGA/main/install.sh | sh -s remove`
 
@@ -77,8 +77,8 @@ that it does not know the maker. If your antivirus says that it found something,
 write to us under Issues what it said. You can check that your file is the one from this page:
 
 ```
-certutil -hashfile Zaga-0.15.0.msi SHA256
-b5a175c60df7d60f6cdb83e0b258b8300dfd9a26ed3b2c2ff16abbfe32cf77e0
+certutil -hashfile Zaga-0.15.1.msi SHA256
+d1f22595d88438416768c2eea3e1e4d78917afc24a2ecc12ee9d9fb6440bcd8c
 ```
 
 ## In VS Code
@@ -86,7 +86,7 @@ b5a175c60df7d60f6cdb83e0b258b8300dfd9a26ed3b2c2ff16abbfe32cf77e0
 ![A Zaga program in VS Code, with an explanation of a task](pictures/editor.png)
 
 Install Zaga, then choose **Set up VS Code for Zaga** in the Start menu. If VS Code is not on your computer yet, it asks first and then
-lets Windows get it from Microsoft. By hand: [this add-on](https://github.com/zaga-lang/ZAGA/raw/main/download/zaga-vscode-0.15.0.vsix), and in VS Code
+lets Windows get it from Microsoft. By hand: [this add-on](https://github.com/zaga-lang/ZAGA/raw/main/download/zaga-vscode-0.15.1.vsix), and in VS Code
 Extensions, the three dots, *Install from VSIX*. A double click on the file does not work: Windows opens it with Visual Studio, which is another program.
 
 ## What it looks like
@@ -107,7 +107,7 @@ The whole language is in the [guide](GUIDE.md).
 
 Zaga (စကား) က စကားပြောသလို ရေးရတဲ့ programming language ပါ။ မြန်မာလိုလည်း ရေးလို့ရတယ်။
 
-1. [ဒီမှာ download လုပ်ပါ](https://github.com/zaga-lang/ZAGA/raw/main/download/Zaga-0.15.0.msi)။
+1. [ဒီမှာ download လုပ်ပါ](https://github.com/zaga-lang/ZAGA/raw/main/download/Zaga-0.15.1.msi)။
 2. ဖိုင်ကိုဖွင့်ပြီး **Install** နှိပ်ပါ။
 3. Start menu ဒါမှမဟုတ် desktop ပေါ်က **Zaga Lessons** (သင်ခန်းစာ) ဒါမှမဟုတ် **Zaga Editor** (ရေးဖို့) ကို ဖွင့်ပါ။ Editor ရဲ့ ခလုတ်တွေကို မြန်မာလို ပြောင်းလို့ရတယ် (More → Language)။
 

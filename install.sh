@@ -5,7 +5,7 @@
 #   curl -fsSL https://raw.githubusercontent.com/zaga-lang/ZAGA/main/install.sh | sh -s remove
 set -eu
 
-version=0.15.0
+version=0.15.1
 from="${ZAGA_FROM:-https://github.com/zaga-lang/ZAGA/raw/main/download}"
 home="${XDG_DATA_HOME:-$HOME/.local/share}/zaga"
 bin="$HOME/.local/bin"
@@ -57,10 +57,10 @@ install() {
   esac
   if [ "$os" = mac ] && [ "$(sysctl -n sysctl.proc_translated 2>/dev/null || echo 0)" = 1 ]; then cpu=arm64; fi
   case "$os-$cpu" in
-    linux-amd64) hash=8ff346c6ee41fa09e6e760d98a9921a326f47faa1814231ea5febdb1c6b9ace9 ;;
-    linux-arm64) hash=5ebb75f7040bbd29be55dd66c7f1cfc10e570bb57b89e859982cff53471d3560 ;;
-    mac-amd64) hash=427a494fa277c062e0b2e38437972f02fd9bbe5e30dbfa08bc254ec9f86e547b ;;
-    mac-arm64) hash=9addedbaeb0bba002e245d87087ce88c00cd89be30433836a3af7a4ec65a8b0f ;;
+    linux-amd64) hash=939ce4c34a1714b885e8c587799fe297dda84df023e0f63ce361416a06afe808 ;;
+    linux-arm64) hash=d7286fce06ef891ebcf0c4a92458c1e4432643929a612f933e165c8584bacfb0 ;;
+    mac-amd64) hash=6e6e25b9d2032509b68bd99071a510061f13825ab2a233d54a1213ab09a179f9 ;;
+    mac-arm64) hash=fe0ce9429771eb3d645d42f9e799e16ad2d8ec47844066649b7234d6c40504ee ;;
   esac
   file="zaga-$version-$os-$cpu.tar.gz"
   tmp=$(mktemp -d)
