@@ -236,7 +236,6 @@ between two lines that do not wait, so jobs can safely change the same names. A 
 
 - `use "stock"` brings in `stock.zaga` as `stock`. `use "stock" as s` gives it another name.
 - Names starting with `_` stay private to their file.
-- `zaga add user/name` brings in a package from GitHub, `zaga add ../folder` one from a folder.
 
 Tests live in files ending in `_test.zaga`:
 
@@ -245,6 +244,39 @@ test "adding works"
   check 1 + 2 = 3
 end
 ```
+
+## Packages
+
+A package is something others made and you may use. `zaga find` shows the list, and `zaga add` brings one into your project:
+
+```
+zaga find game
+zaga add kit
+```
+
+Then it is there like a file of your own: `use "kit"`. Every public project on GitHub that holds Zaga files works too.
+
+| | |
+|---|---|
+| `zaga add kit` `zaga add kit@0.1.0` | from the list, the newest or that version |
+| `zaga add user/name` `zaga add user/name@1.2.0` | from GitHub. Versions are its tags, such as `v1.2.0` |
+| `zaga add ../folder` `zaga add kit-0.1.0.zip` | from this computer |
+| `zaga add ../folder as tea` | with a name of your own |
+| `zaga add` | everything that `project.json` asks for, just as it was: on another computer, or for somebody who works with you |
+| `zaga update` `zaga update kit` | newer versions |
+| `zaga remove kit` | out again, with what only it needed |
+| `zaga list` | what is here, and what it may do |
+
+What a package needs itself comes along. If two packages need the same one, they share it, and the higher version wins; what your
+own `project.json` says always wins. `packages.lock` remembers exactly what came. Keep it with your project, but not the folder
+`packages`.
+
+Before it adds a package that can read and delete files, use the internet or start other programs, Zaga says so and asks. Take
+only packages from people you trust: a package can do whatever your own program can. Programs such as `.exe` files in a package are left out.
+
+To make one, run `zaga new tea package`. It has a `main.zaga`, which is what others use, and may bring pictures, models,
+sounds and texts of its own: a task of the package finds them beside itself. Put the folder on GitHub and give each version a tag, or
+make one file of it with `zaga pack`.
 
 ## Built-in tasks
 
@@ -360,9 +392,9 @@ end
 screen.play(draw, press)
 ```
 
-On a computer, `zaga game.zaga` opens the game in a window (outside Windows, in your web browser). Four whole games are in
-`examples/tiffin`, `examples/tiffin3d`, `examples/island` and `examples/truck`; the last two use nearly everything below, and
-several people can play them together.
+On a computer, `zaga game.zaga` opens the game in a window (outside Windows, in your web browser). Five whole games are in
+`examples`: `tiffin`, `tiffin3d`, `island`, `truck` and `lanterns`; the last three use nearly everything below, and several people
+can play them together. `lanterns` is made with the package `kit`, which has buttons, menus, missions, a small map and more, ready to use.
 
 | `screen` | |
 |---|---|
@@ -377,6 +409,8 @@ several people can play them together.
 | `sound(pitch, seconds, kind)` `sound("jump.mp3", loud)` | kinds: `soft round sharp rough` |
 | `music("song.mp3", loud)` | goes round and round until another one, or `music(nothing)`. `loud` is from 0 to 1. Ask for it in every picture |
 | `keep(name, value)` `kept(name, otherwise)` | remembered after the game is closed |
+| `wide(text, size)` `lines(text, width, size)` | how wide words are, and a text broken into lines that fit, in any script |
+| `field(name, x, y, width, height, text, more)` `typing()` | a box to type in, with the keyboard of the phone and in every script. It gives back what stands in it: `name = screen.field("name", 20, 40, 200, 36, name)`. `more` may have `hint`, `most`, `size`, `round`, `color` and `paper`. `typing()` is the name of the box that is typed in, or nothing |
 | `qr(text, x, y, size)` | a square that the camera of a phone can read, for an address |
 
 In `world`, x goes right, y goes up and z comes towards you. A place is the middle of a thing. A turn is a number of
@@ -386,6 +420,7 @@ degrees, or a list of three. What `screen` draws lies on top, so use it for poin
 |---|---|
 | `camera(x, y, z, x2, y2, z2, angle)` | where one looks from, and at |
 | `sky(top, bottom, far)` `sun(x, y, z, color, strong)` | shadows fall by themselves |
+| `light(x, y, z, color, far, strong)` | a lamp that reaches so `far`. The twelve nearest shine; they throw no shadows |
 | `box` `cylinder` `(x, y, z, width, height, depth, color, round, turn)` | |
 | `cone(x, y, z, width, height, depth, color, top, turn)` | `top` is how wide it is there: 0 is a point |
 | `ball(x, y, z, width, height, depth, color, turn)` | |
@@ -632,13 +667,27 @@ named `languages` next to your program, and it works.
 | `zaga` | try things out, one line at a time |
 | `zaga new name` | start a project |
 | `zaga run`, `zaga test` | run the project in this folder, or its tests |
-| `zaga check` | look for mistakes without running, and for names that nothing uses |
+| `zaga check` | look for all mistakes without running, and for names that nothing uses |
 | `zaga tidy` | set the indentation right |
 | `zaga debug file.zaga` | go one line at a time and look inside |
 | `zaga build` | make a program that runs on a computer without Zaga |
 | `zaga share game.zaga` | let others play with you, on phones too; with `internet` after it, also from far away |
 | `zaga rooms` | keep rooms for games, on a server of your own |
 | `zaga installer` | make an installer for Windows |
+| `zaga add`, `update`, `remove`, `list`, `find`, `pack` | packages |
+| `zaga editor` | the helper that editors talk to |
+
+## In an editor
+
+For VS Code there is an add-on. It shows all mistakes while you type, completes words, explains them, goes to where something was made, sets
+the lines in, and runs the program with a button or F5. It comes with Zaga, in the folder `Editor` beside `zaga.exe`:
+
+```
+code --install-extension "%LOCALAPPDATA%\Programs\Zaga\Editor\zaga-vscode-0.8.0.vsix"
+```
+
+Or in VS Code: Extensions, the three dots, *Install from VSIX*. Messages come in the language of the program; the setting `zaga.language`
+chooses another one. Other editors can use `zaga editor` as a language server (LSP, over standard input and output).
 
 ## An installer for your program
 

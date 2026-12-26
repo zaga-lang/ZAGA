@@ -1,0 +1,106 @@
+use "../main" as kit
+
+type Store()
+  all = {}
+  task get(name, value)
+    give get(self.all, name, value)
+  end
+  task add(name, n)
+    self.all[name] = get(self.all, name, 0) + n
+  end
+end
+
+test "numbers and words"
+  check kit.clock(125) = "2:05"
+  check kit.clock(-3) = "0:00"
+  check kit.soft(0, 10, -1) = 0 and kit.soft(0, 10, 11) = 1 and kit.soft(0, 10, 5) = 0.5
+  check kit.distance({x: 0, z: 0}, {x: 3, z: 4}) = 5
+  check join(kit.lines("one two three four", 60, 10), "|") != "one two three four"
+end
+
+test "missions wait for each other"
+  m = kit.missions([{id: "key", text: "Find the key"}, {id: "lamp", need: 3, after: ["key"]}, {id: "home", after: ["key", "lamp"]}])
+  check m.state("key") = "open" and m.state("lamp") = "waits"
+  check not m.forward("lamp")
+  check m.count("lamp") = 0
+  check m.forward("key")
+  check map(m.finished(), x -> x.id) = ["key"]
+  check m.finished() = []
+  check map(m.open(), x -> x.id) = ["lamp"]
+  check not m.forward("lamp", 2)
+  check m.forward("lamp", 5) and m.count("lamp") = 3
+  check m.state("home") = "open" and not m.all_done()
+  m.forward("home")
+  check m.all_done()
+  m.again()
+  check m.state("key") = "open" and m.state("home") = "waits"
+end
+
+test "missions with others"
+  shared = Store()                           # in a game this is  online
+  a = kit.missions([{id: "x", need: 2}], shared)
+  b = kit.missions([{id: "x", need: 2}], shared)
+  a.forward("x")
+  b.forward("x")
+  check a.done("x") and b.done("x")
+  check length(a.finished()) = 1 and length(b.finished()) = 1
+end
+
+test "wrong missions are noticed"
+  for each list in [[{text: "no id"}], [{id: "a", after: ["b"]}]]
+    said = false
+    try
+      kit.missions(list)
+    catch problem
+      said = true
+    end
+    check said
+  end
+end
+
+test "finds a way around a wall"
+  p = kit.paths(20, 20, 1, (x, z) -> abs(x) < 0.6 and z < 7)        # open only at the end
+  w = p.way(-6, -6, 6, -6)
+  check length(w) >= 2
+  high = max(map(w, q -> q.z))
+  check high >= 7
+  last = w[-1]
+  check last.x = 6 and last.z = -6
+  check length(p.way(-6, -6, -6, 6)) = 1                              # straight ahead
+end
+
+test "no way, and a goal inside a wall"
+  p = kit.paths(20, 20, 1, (x, z) -> abs(x) < 0.6)
+  check p.way(-6, 0, 6, 0) = []
+  q = p.way(-6, 0, -0.2, 0)                                           # goes as near as it can
+  check length(q) = 1 and q[1].x <= -1
+end
+
+test "a walker arrives"
+  p = kit.paths(20, 20, 1, (x, z) -> abs(x) < 0.6 and z < 7)
+  who = kit.walker({x: -6, z: -6}, p, 4)
+  check who.go(6, -6)
+  n = 0
+  while not who.there() and n < 2000
+    who.step(1 / 60)
+    check not (abs(who.body.x) < 0.45 and who.body.z < 6.5)
+    n += 1
+  end
+  check n < 900 and abs(who.body.x - 6) < 0.5 and abs(who.body.z + 6) < 0.5
+end
+
+test "a walker with a body"
+  physics.box(0, -0.5, 0, 40, 1, 40, {still: true})
+  physics.box(0, 1, -3, 1, 2, 20, {still: true})
+  p = kit.paths(20, 20, 1, (x, z) -> abs(x) < 1.1 and z < 7.6)
+  b = physics.person(-6, 0.9, -6, 0.7, 1.7)
+  who = kit.walker(b, p, 4)
+  who.go(6, -6)
+  n = 0
+  while not who.there() and n < 2000
+    who.step(1 / 60)
+    physics.step(1 / 60)
+    n += 1
+  end
+  check n < 900 and abs(b.x - 6) < 0.6
+end

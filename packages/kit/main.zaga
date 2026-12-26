@@ -1,0 +1,757 @@
+# What nearly every game needs, so that you can start with what is special about yours.
+#   use "kit"
+#   kit.play(draw, press)          instead of screen.play: buttons, messages, tunes and sparks then work by themselves
+# Everything here is written in Zaga; look inside and change what you like. It works from Zaga 0.6 on.
+
+_draw = nothing
+_press = nothing
+_clock = 0
+_taps = []                               # where the player tapped in this picture
+_keys = []                               # which keys went down in this picture
+_was = {}
+_messages = []
+_notes = []
+_bits = []
+_chosen = {}                             # which line of a menu is marked
+_eye = {x: 0, y: 10, z: 10, x2: 0, y2: 0, z2: 0, angle: 55}
+_watched = ["up", "down", "left", "right", "enter", "space", "w", "a", "s", "d", "q", "e", "shift", "tab"]
+_wide = get(screen, "wide")              # Zaga 0.6 cannot measure words yet: then the kit guesses
+_lines = get(screen, "lines")
+
+type Tap(x, y)
+  used = false
+end
+type Message(text, color, left, long)
+end
+type Bit(x, y, z, vx, vy, vz, color, left)
+end
+
+# ---------- one picture after another ----------
+
+task play(draw, press = nothing)
+  _draw = draw
+  _press = press
+  screen.play(_frame, _tap)
+end
+
+task _tap(x, y)
+  add Tap(x, y) to _taps
+end
+
+task _frame(t)
+  _clock += t
+  now = {}
+  _keys = []
+  for each k in _watched
+    if screen.held(k)
+      now[k] = true
+      if not get(_was, k, false) then add k to _keys
+    end
+  end
+  _was = now
+  _draw(t)
+  _sparks_go(t)
+  _tunes_go()
+  _messages_go(t)
+  taps = _taps
+  _taps = []
+  if _press != nothing                     # what was no button goes to the game
+    for each p in taps
+      if not p.used then _press(p.x, p.y)
+    end
+  end
+end
+
+task hit(key)                              # true in the one picture where a key goes down
+  give key in _keys
+end
+
+task running()                             # seconds since the game began
+  give _clock
+end
+
+# ---------- numbers ----------
+
+task soft(low, high, x)                    # 0 below low, 1 above high, and gently in between
+  k = max(0, min(1, (x - low) / (high - low)))
+  give k * k * (3 - 2 * k)
+end
+
+task clock(seconds)                        # 125 becomes 2:05
+  s = max(0, floor(seconds))
+  give "{floor(s / 60)}:{pad(s % 60, 2, "0")}"
+end
+
+task distance(a, b)                             # how far two things are from each other, along the ground
+  give sqrt((a.x - b.x) * (a.x - b.x) + (a.z - b.z) * (a.z - b.z))
+end
+
+# ---------- words ----------
+
+task wide(text, size)
+  if _wide != nothing then give _wide(text, size)
+  n = 0
+  for each c in split("{text}", "")
+    k = code(c)
+    n += if k < 128 then 0.6 else if k >= 4140 and k <= 4158 then 0.25 else if k < 4256 then 0.8 else 1
+  end
+  give n * size
+end
+
+task lines(text, width, size)
+  if _lines != nothing then give _lines(text, width, size)
+  out = []
+  now = ""
+  for each w in split("{text}", " ")
+    more = if now = "" then w else now + " " + w
+    if now != "" and wide(more, size) > width
+      add now to out
+      now = w
+    else
+      now = more
+    end
+  end
+  add now to out
+  give out
+end
+
+task words(text, x, y, size, color = "white", side = "center")      # with a shadow, to be read on anything
+  screen.text(text, x + size / 18, y + size / 12, size, "#000000a0", side)
+  screen.text(text, x, y, size, color, side)
+end
+
+task paragraph(text, x, y, width, size, color = "white", side = "left")      # as many lines as it takes. Gives how high it is
+  step = size * 1.6
+  n = 0
+  for each l in lines(text, width, size)
+    words(l, x, y + n * step, size, color, side)
+    n += 1
+  end
+  give n * step
+end
+
+# ---------- buttons, bars and icons ----------
+
+task button(text, x, y, width, height, more = {})        # true in the picture in which it is pressed. x, y: its left top corner
+  color = get(more, "color", "#ffc52e")
+  ink = get(more, "ink", "#1c1a17")
+  under = get(more, "under", "")
+  size = get(more, "size", min(height * 0.42, 17))
+  if get(more, "key", nothing) != nothing and hit(more.key) then give true
+  pressed = false
+  for each p in _taps
+    if not p.used and p.x >= x and p.x <= x + width and p.y >= y and p.y <= y + height
+      p.used = true
+      pressed = true
+    end
+  end
+  f = screen.finger()
+  deep = if f != nothing and f.x >= x and f.x <= x + width and f.y >= y and f.y <= y + height then 2 else 0
+  screen.box(x, y + 3, width, height, "#00000070", 10)
+  screen.box(x, y + deep, width, height, color, 10)
+  if get(more, "marked", false)
+    screen.box(x + 3, y + deep + 3, 4, height - 6, ink, 2)
+  end
+  space = width - 16
+  size = min(size, size * space / max(1, wide(text, size)))
+  if under = ""
+    screen.text(text, x + width / 2, y + deep + height / 2 + 1, size, ink)
+  else
+    screen.text(text, x + width / 2, y + deep + height * 0.36, size, ink)
+    small = size * 0.66
+    screen.text(under, x + width / 2, y + deep + height * 0.74, min(small, small * space / max(1, wide(under, small))), ink)
+  end
+  give pressed
+end
+
+task bar(x, y, width, height, part, color = "#6fe08a", text = "")      # part: from 0 to 1
+  k = max(0, min(1, part))
+  screen.box(x - 2, y - 2, width + 4, height + 4, "#0b1020c0", height / 2 + 2)
+  if k > 0 then screen.box(x, y, max(height, width * k), height, color, height / 2)
+  if text != "" then words(text, x + width / 2, y + height / 2, height * 0.8)
+end
+
+icons = ["heart", "star", "flash", "drop", "plus", "coin", "key", "clock", "lock", "check", "cross", "arrow", "flag", "person", "home", "dot"]
+
+task icon(name, x, y, size, color = "white")      # x, y: its middle
+  r = size / 2
+  at = (px, py) -> [x + px * r, y + py * r]
+  thick = size * 0.17
+  when name
+    is "heart"
+      screen.circle(x - r * 0.45, y - r * 0.3, r * 0.5, color)
+      screen.circle(x + r * 0.45, y - r * 0.3, r * 0.5, color)
+      screen.shape([at(-0.9, -0.08), at(0, -0.35), at(0.9, -0.08), at(0, 0.95)], color)
+    is "star"
+      points = []
+      for i from 0 to 9
+        a = i * math.pi / 5
+        k = if i % 2 = 0 then 1 else 0.45
+        add at(math.sin(a) * k, 0 - math.cos(a) * k) to points
+      end
+      screen.shape(points, color)
+    is "flash" then screen.shape([at(0.25, -1), at(-0.6, 0.15), at(-0.05, 0.15), at(-0.25, 1), at(0.6, -0.2), at(0.05, -0.2)], color)
+    is "drop"
+      screen.circle(x, y + r * 0.3, r * 0.62, color)
+      screen.shape([at(0, -1), at(-0.56, 0.05), at(0.56, 0.05)], color)
+    is "plus"
+      screen.box(x - r * 0.28, y - r * 0.85, r * 0.56, r * 1.7, color, r * 0.12)
+      screen.box(x - r * 0.85, y - r * 0.28, r * 1.7, r * 0.56, color, r * 0.12)
+    is "coin"
+      screen.circle(x, y, r * 0.9, color)
+      screen.circle(x, y, r * 0.62, "#00000040")
+      screen.circle(x, y, r * 0.5, color)
+    is "key"
+      screen.circle(x - r * 0.5, y, r * 0.45, color)
+      screen.circle(x - r * 0.5, y, r * 0.18, "#000000a0")
+      screen.line(x - r * 0.1, y, x + r * 0.9, y, color, thick)
+      screen.line(x + r * 0.8, y, x + r * 0.8, y + r * 0.45, color, thick)
+      screen.line(x + r * 0.45, y, x + r * 0.45, y + r * 0.35, color, thick)
+    is "clock"
+      screen.circle(x, y, r * 0.92, color)
+      screen.circle(x, y, r * 0.7, "#000000b0")
+      screen.line(x, y, x, y - r * 0.48, color, thick * 0.8)
+      screen.line(x, y, x + r * 0.34, y + r * 0.14, color, thick * 0.8)
+    is "lock"
+      screen.circle(x, y - r * 0.25, r * 0.52, color)
+      screen.circle(x, y - r * 0.25, r * 0.28, "#000000b0")
+      screen.box(x - r * 0.72, y - r * 0.15, r * 1.44, r * 1.05, color, r * 0.16)
+    is "check"
+      screen.line(x - r * 0.7, y + r * 0.05, x - r * 0.18, y + r * 0.6, color, thick * 1.3)
+      screen.line(x - r * 0.18, y + r * 0.6, x + r * 0.75, y - r * 0.55, color, thick * 1.3)
+    is "cross"
+      screen.line(x - r * 0.6, y - r * 0.6, x + r * 0.6, y + r * 0.6, color, thick * 1.3)
+      screen.line(x + r * 0.6, y - r * 0.6, x - r * 0.6, y + r * 0.6, color, thick * 1.3)
+    is "arrow" then screen.shape([at(-0.8, -0.3), at(0.1, -0.3), at(0.1, -0.8), at(0.9, 0), at(0.1, 0.8), at(0.1, 0.3), at(-0.8, 0.3)], color)
+    is "flag"
+      screen.line(x - r * 0.55, y - r * 0.85, x - r * 0.55, y + r * 0.9, color, thick * 0.8)
+      screen.shape([at(-0.5, -0.85), at(0.85, -0.42), at(-0.5, 0.05)], color)
+    is "person"
+      screen.circle(x, y - r * 0.45, r * 0.4, color)
+      screen.box(x - r * 0.62, y + r * 0.05, r * 1.24, r * 0.85, color, r * 0.42)
+    is "home"
+      screen.shape([at(0, -0.9), at(-0.95, 0), at(0.95, 0)], color)
+      screen.box(x - r * 0.62, y - r * 0.05, r * 1.24, r * 0.9, color, r * 0.08)
+    else screen.circle(x, y, r * 0.7, color)
+  end
+end
+
+# ---------- menus and messages ----------
+
+# A panel in the middle. Gives the number of what was chosen, by a tap, or with the arrows and Enter; otherwise nothing.
+task menu(title, choices, text = "", more = {})
+  s = screen.size()
+  color = get(more, "color", "#ffc52e")
+  width = min(s.width - 24, get(more, "width", 300))
+  small = 13.5
+  told = if text = "" then [] else lines(text, width - 36, small)
+  step = min(46, (s.height - 70 - length(told) * small * 1.6) / max(1, length(choices)))
+  high = 58 + length(told) * small * 1.6 + length(choices) * step + 12
+  x = (s.width - width) / 2
+  y = max(6, (s.height - high) / 2)
+  screen.box(0 - s.width, 0 - s.height, s.width * 3, s.height * 3, "#05081299")
+  screen.box(x, y, width, high, "#141b33f4", 16)
+  size = min(23, 23 * (width - 36) / max(1, wide(title, 23)))
+  screen.text(title, s.width / 2, y + 32, size, "#ffffff")
+  at = y + 58
+  for each l in told
+    screen.text(l, s.width / 2, at + 4, small, "#c9d3ea")
+    at += small * 1.6
+  end
+  if length(choices) = 0 then give nothing
+  mark = min(length(choices), get(_chosen, title, 1))
+  if hit("down") or hit("s") then mark = mark % length(choices) + 1
+  if hit("up") or hit("w") then mark = (mark + length(choices) - 2) % length(choices) + 1
+  _chosen[title] = mark
+  chosen = nothing
+  if hit("enter") or hit("space")
+    chosen = mark
+    _taps = []                             # those keys also count as a tap in the middle
+  end
+  for each i, c in choices
+    if button(c, x + 18, at, width - 36, step - 9, {color: if i = mark then color else "#dfe5f5", marked: i = mark}) then chosen = i
+    at += step
+  end
+  for each p in _taps
+    p.used = true
+  end
+  if chosen != nothing
+    remove title from _chosen
+    screen.sound(620, 0.06, "round")
+  end
+  give chosen
+end
+
+task tell(text, color = "white", seconds = 3)      # a message that shows for a while
+  add Message("{text}", color, seconds, seconds) to _messages
+  if length(_messages) > 4 then _messages = _messages[2 to]
+end
+
+task _messages_go(t)
+  s = screen.size()
+  y = s.height * 0.26
+  for each m in _messages
+    m.left -= t
+    shown = min(1, m.left * 3, (m.long - m.left) * 6)
+    if m.left > 0
+      size = min(19, 19 * (s.width - 30) / max(1, wide(m.text, 19)))
+      words(m.text, s.width / 2, y + (1 - shown) * 8, size * max(0.3, shown), m.color)
+      y += 27
+    end
+  end
+  _messages = filter(_messages, m -> m.left > 0)
+end
+
+# ---------- the camera and walking ----------
+
+type camera(turn = 180, tilt = 14, far = 6)
+  facing = 0
+  speed = 0                                # 0 stands, 1 runs
+  air = 0                                  # how long it has not touched the ground
+end
+
+# A person walks where the player wants to go, as seen from the camera. body: made with physics.person
+task walk(body, view, t, more = {})
+  s = screen.stick()
+  l = screen.look()
+  if get(more, "stand", false) then s = {x: 0, y: 0}
+  view.turn = view.turn - l.x
+  view.tilt = max(-25, min(65, view.tilt - l.y))
+  ahead = world.way(view.turn + 180)
+  aside = world.way(view.turn + 90)
+  go = {x: ahead.x * s.y + aside.x * s.x, z: ahead.z * s.y + aside.z * s.x}
+  fast = get(more, "fast", 5)
+  body.vx = go.x * fast
+  body.vz = go.z * fast
+  strong = min(1, sqrt(s.x * s.x + s.y * s.y))
+  view.speed += (strong - view.speed) * min(1, t * 10)
+  if strong > 0.1 then view.facing = world.steer(view.facing, world.toward(go.x, go.z), 720 * t)
+  if body.grounded then view.air = 0 else view.air += t
+  if hit("space") and view.air < 0.12 and get(more, "jump", 0) > 0
+    body.vy = more.jump
+    view.air = 1
+  end
+end
+
+# The camera stays behind something and never goes behind a wall.
+task follow(body, view, more = {})
+  s = screen.size()
+  tall = s.width < s.height
+  up = get(more, "high", 1.2)
+  far = view.far * (if tall then 1.15 else 1)
+  way = world.way(view.turn, far * math.cos(view.tilt * math.pi / 180))
+  x = body.x + way.x
+  y = body.y + up + far * math.sin(view.tilt * math.pi / 180)
+  z = body.z + way.z
+  wall = physics.ray(body.x, body.y + up, body.z, x, y, z, body)
+  if wall != nothing and wall.body.still and not wall.body.ghost
+    k = max(0.14, (wall.far - 0.25) / max(0.01, far))
+    x = body.x + (x - body.x) * k
+    y = body.y + up + (y - body.y - up) * k
+    z = body.z + (z - body.z) * k
+  end
+  look(x, y, z, body.x, body.y + up, body.z, get(more, "angle", if tall then 70 else 56))
+end
+
+task look(x, y, z, x2, y2, z2, angle = 55)      # like world.camera, but spot, sign and map know it too
+  _eye = {x: x, y: y, z: z, x2: x2, y2: y2, z2: z2, angle: angle}
+  world.camera(x, y, z, x2, y2, z2, angle)
+end
+
+task spot(x, y, z)                         # where a place of the world is on the screen, and whether it is in front
+  s = screen.size()
+  zx = _eye.x - _eye.x2
+  zy = _eye.y - _eye.y2
+  zz = _eye.z - _eye.z2
+  l = max(0.001, sqrt(zx * zx + zy * zy + zz * zz))
+  zx /= l
+  zy /= l
+  zz /= l
+  flat = max(0.001, sqrt(zx * zx + zz * zz))
+  xx = zz / flat
+  xz = 0 - zx / flat
+  dx = x - _eye.x
+  dy = y - _eye.y
+  dz = z - _eye.z
+  deep = 0 - (dx * zx + dy * zy + dz * zz)
+  right = dx * xx + dz * xz
+  up = dx * (zy * xz) + dy * (zz * xx - zx * xz) + dz * (0 - zy * xx)
+  f = 1 / math.tan(_eye.angle * math.pi / 360) * s.height / 2
+  d = max(0.1, abs(deep))
+  give {x: s.width / 2 + right * f / d, y: s.height / 2 - up * f / d, front: deep > 0.1, far: sqrt(dx * dx + dy * dy + dz * dz)}
+end
+
+task sign(x, y, z, name, color = "#ffc52e", me = nothing)      # an icon over a place. When it is not in view, an arrow at the edge
+  s = screen.size()
+  p = spot(x, y, z)
+  edge = 26
+  high = 92
+  low = s.height - 44
+  if not p.front or p.x < edge or p.x > s.width - edge or p.y < high or p.y > low
+    dx = p.x - s.width / 2
+    dy = p.y - (high + low) / 2
+    if not p.front
+      dx = (if dx > 0 then 1 else -1) * 9999
+      dy = 0
+    end
+    k = min((s.width / 2 - edge) / max(0.01, abs(dx)), (low - high) / 2 / max(0.01, abs(dy)))
+    p.x = s.width / 2 + dx * k
+    p.y = (high + low) / 2 + dy * k
+    a = world.toward(dx, dy) * math.pi / 180
+    tip = (turn, r) -> [p.x + math.sin(a + turn) * r, p.y + math.cos(a + turn) * r]
+    screen.shape([tip(0, 21), tip(0.55, 12), tip(-0.55, 12)], color)
+  end
+  screen.circle(p.x, p.y, 15, "#0b1020d0")
+  screen.circle(p.x, p.y, 13, color)
+  icon(name, p.x, p.y, 16, "#141a2c")
+  if me != nothing
+    words("{round(sqrt((x - me.x) * (x - me.x) + (z - me.z) * (z - me.z)))} m", p.x, p.y + 23, 10.5)
+  end
+end
+
+# A small map around me. places: [{x, z, color}], and size for larger dots. far: how much of the world it shows, to each side
+task map(x, y, size, me, facing, places, far = 40)
+  r = size / 2
+  screen.box(x - 3, y - 3, size + 6, size + 6, "#0b1020c0", 10)
+  screen.box(x, y, size, size, "#24324f", 8)
+  for i from 1 to 3
+    screen.line(x + size * i / 4, y + 3, x + size * i / 4, y + size - 3, "#ffffff14", 1)
+    screen.line(x + 3, y + size * i / 4, x + size - 3, y + size * i / 4, "#ffffff14", 1)
+  end
+  for each p in places
+    dx = max(-1, min(1, (p.x - me.x) / far)) * (r - 5)
+    dz = max(-1, min(1, (p.z - me.z) / far)) * (r - 5)
+    screen.circle(x + r + dx, y + r + dz, get(p, "size", 3.4) + 1, "#0b1020")
+    screen.circle(x + r + dx, y + r + dz, get(p, "size", 3.4), get(p, "color", "#ffc52e"))
+  end
+  a = facing * math.pi / 180
+  tip = (turn, l) -> [x + r + math.sin(a + turn) * l, y + r + math.cos(a + turn) * l]
+  screen.shape([tip(0, 8), tip(2.5, 6.4), tip(-2.5, 6.4)], "#ffffff")
+end
+
+# ---------- missions ----------
+
+# list: [{id: "lamp", text: "Light three lamps", need: 3, after: ["key"]}, ...]. need and after may be left out.
+# Give it online as well, and everybody works on the same missions:  kit.missions(list, online)
+type missions(list, shared = nothing, round = 0)
+  counts = {}
+  seen = {}
+  news = []                                # those that were finished since the last look
+
+  task start()
+    for each m in self.list
+      if get(m, "id") = nothing then fail "Every mission needs an id"
+      for each a in get(m, "after", [])
+        if find(self.list, x -> x.id = a) = nothing then fail "The mission {m.id} waits for {a}, which is not in the list"
+      end
+    end
+  end
+
+  task _name(id)
+    give "mission {self.round} {id}"
+  end
+
+  task mission(id)
+    m = find(self.list, x -> x.id = id)
+    if m = nothing then fail "There is no mission {id}"
+    give m
+  end
+
+  task count(id)                           # how much of it is done
+    n = if self.shared != nothing then self.shared.get(self._name(id), 0) else get(self.counts, id, 0)
+    give min(n, get(self.mission(id), "need", 1))
+  end
+
+  task done(id)
+    give self.count(id) >= get(self.mission(id), "need", 1)
+  end
+
+  task state(id)                           # "waits", "open" or "done"
+    if self.done(id) then give "done"
+    for each a in get(self.mission(id), "after", [])
+      if not self.done(a) then give "waits"
+    end
+    give "open"
+  end
+
+  task open()                              # those one can work on now
+    give filter(self.list, m -> self.state(m.id) = "open")
+  end
+
+  task forward(id, steps = 1)                 # one step further; only when it is open. True when that finished it
+    if self.state(id) != "open" then give false
+    if self.shared != nothing
+      self.shared.add(self._name(id), steps)
+    else
+      self.counts[id] = get(self.counts, id, 0) + steps
+    end
+    give self.done(id)
+  end
+
+  task all_done()
+    for each m in self.list
+      if not self.done(m.id) then give false
+    end
+    give true
+  end
+
+  task again(round = nothing)              # from the beginning. Playing together, all must use the same new number
+    self.round = if round = nothing then self.round + 1 else round
+    self.counts = {}
+    self.seen = {}
+  end
+
+  task finished()                          # what was finished since this was asked last, by anybody
+    out = []
+    for each m in self.list
+      if self.done(m.id) and not get(self.seen, m.id, false)
+        self.seen[m.id] = true
+        add m to out
+      end
+    end
+    give out
+  end
+
+  task draw(x, y, width, size = 12.5)      # the open ones as a list, with how far they are
+    at = y
+    for each m in self.open()
+      need = get(m, "need", 1)
+      icon(get(m, "icon", "dot"), x + size * 0.6, at, size * 1.15, get(m, "color", "#ffc52e"))
+      what = get(m, "text", m.id) + (if need > 1 then "  {self.count(m.id)}/{need}" else "")
+      at += paragraph(what, x + size * 1.7, at, width - size * 1.7, size) + size * 0.25
+    end
+    give at - y
+  end
+end
+
+# ---------- finding a way ----------
+
+_around = [[-1, 0, 2], [1, 0, 2], [0, -1, 2], [0, 1, 2], [-1, -1, 3], [1, -1, 3], [-1, 1, 3], [1, 1, 3]]
+
+# The ground as squares. blocked: a task that gets x and z, and says whether nobody can stand there. Asked for once.
+type paths(width, depth, step, blocked)
+  free = []
+  across = 0
+  down = 0
+
+  task start()
+    self.across = floor(self.width / self.step) + 1
+    self.down = floor(self.depth / self.step) + 1
+    for r from 0 to self.down - 1
+      for c from 0 to self.across - 1
+        add not self.blocked(c * self.step - self.width / 2, r * self.step - self.depth / 2) to self.free
+      end
+    end
+  end
+
+  task _at(x, z)                           # the number of the square of a place
+    c = max(0, min(self.across - 1, round((x + self.width / 2) / self.step)))
+    r = max(0, min(self.down - 1, round((z + self.depth / 2) / self.step)))
+    give r * self.across + c + 1
+  end
+
+  task _near(n)                            # the nearest free square
+    if self.free[n] then give n
+    r0 = floor((n - 1) / self.across)
+    c0 = (n - 1) % self.across
+    for far from 1 to 12
+      best = nothing
+      for r from max(0, r0 - far) to min(self.down - 1, r0 + far)
+        for c from max(0, c0 - far) to min(self.across - 1, c0 + far)
+          k = r * self.across + c + 1
+          if self.free[k]
+            d = (r - r0) * (r - r0) + (c - c0) * (c - c0)
+            if best = nothing or d < best.d then best = {d: d, k: k}
+          end
+        end
+      end
+      if best != nothing then give best.k
+    end
+    give n
+  end
+
+  task way(x, z, x2, z2)                   # places to walk to, one after the other; empty when there is no way
+    from_here = self._near(self._at(x, z))
+    to_there = self._near(self._at(x2, z2))
+    if from_here = to_there then give [{x: x2, z: z2}]
+    # from the end to the beginning, ring after ring, until every square knows how far it is
+    row = self.across
+    cost = []
+    came = []
+    repeat length(self.free) times
+      add 999999 to cost
+      add 0 to came
+    end
+    rings = [[to_there]]
+    cost[to_there] = 0
+    now = 0
+    found = false
+    while now < length(rings) and not found
+      for each n in rings[now + 1]
+        if n = from_here
+          found = true
+          stop
+        end
+        if cost[n] = now
+          c = (n - 1) % row
+          for each s in _around
+            m = n + s[1] + s[2] * row
+            if c + s[1] >= 0 and c + s[1] < row and m >= 1 and m <= length(self.free) and self.free[m]
+              # not across a corner
+              if s[3] = 2 or self.free[n + s[1]] and self.free[n + s[2] * row]
+                k = now + s[3]
+                if cost[m] > k
+                  cost[m] = k
+                  came[m] = n
+                  while length(rings) <= k
+                    add [] to rings
+                  end
+                  add m to rings[k + 1]
+                end
+              end
+            end
+          end
+        end
+      end
+      now += 1
+    end
+    if not found then give []
+    out = []
+    n = from_here
+    dir = nothing
+    while n != to_there                    # only where the direction changes
+      next = came[n]
+      if next - n != dir and n != from_here then add self._place(n) to out
+      dir = next - n
+      n = next
+    end
+    if self.free[self._at(x2, z2)] then add {x: x2, z: z2} to out else add self._place(to_there) to out
+    give out
+  end
+
+  task _place(n)
+    give {x: (n - 1) % self.across * self.step - self.width / 2, z: floor((n - 1) / self.across) * self.step - self.depth / 2}
+  end
+end
+
+# Somebody who walks by herself. body: made with physics.person, or a record with x and z, which then stands in walker.body
+type walker(body, paths, fast = 3)
+  way = []
+  facing = 0
+  speed = 0
+  stuck = 0
+  goal = nothing
+
+  task go(x, z)                            # false when there is no way
+    self.goal = {x: x, z: z}
+    self.way = self.paths.way(self.body.x, self.body.z, x, z)
+    self.stuck = 0
+    give length(self.way) > 0
+  end
+
+  task there()
+    give length(self.way) = 0
+  end
+
+  task step(t)
+    b = self.body
+    real = kind(b) != "record"
+    want = 0
+    if length(self.way) > 0
+      p = self.way[1]
+      dx = p.x - b.x
+      dz = p.z - b.z
+      d = sqrt(dx * dx + dz * dz)
+      if d < 0.35
+        self.way = self.way[2 to]
+      else
+        want = 1
+        self.facing = world.steer(self.facing, world.toward(dx, dz), 540 * t)
+        if real
+          self.stuck = if sqrt(b.vx * b.vx + b.vz * b.vz) < self.fast * 0.2 then self.stuck + t else 0
+          b.vx = dx / d * self.fast
+          b.vz = dz / d * self.fast
+          if self.stuck > 1.2 then self.go(self.goal.x, self.goal.z)
+        else
+          k = min(d, self.fast * t)
+          self.body.x += dx / d * k
+          self.body.z += dz / d * k
+        end
+      end
+    end
+    if want = 0 and real
+      b.vx = 0
+      b.vz = 0
+    end
+    self.speed += (want - self.speed) * min(1, t * 8)
+  end
+end
+
+# ---------- playing together ----------
+
+_bodies = {}
+
+# Draws everybody else, with names, and makes them something to bump into. draw(p) gets what they shared.
+task others(online, draw, more = {})
+  here = {}
+  high = get(more, "height", 1.7)
+  text = get(world, "text")
+  for each p in online.players()
+    k = "p{p.id}"
+    b = get(_bodies, k)
+    if b = nothing then b = physics.box(p.x, p.y + high / 2, p.z, get(more, "width", 0.7), high, get(more, "width", 0.7), {still: true})
+    b.x = p.x
+    b.y = p.y + high / 2
+    b.z = p.z
+    here[k] = b
+    draw(p)
+    if text != nothing then text(p.name, p.x, p.y + high + 0.4, p.z, 14)
+  end
+  for each k, b in _bodies
+    if get(here, k) = nothing then physics.remove(b)
+  end
+  _bodies = here
+end
+
+# ---------- sounds and sparks ----------
+
+task tune(notes, gap = 0.11, kind = "soft")      # one note after the other: kit.tune([523, 659, 784])
+  for each i, n in notes
+    if n > 0 then add {at: _clock + (i - 1) * gap, n: n, long: gap * 2.4, kind: kind} to _notes
+  end
+end
+
+task _tunes_go()
+  if length(_notes) = 0 then give nothing
+  for each n in _notes
+    if n.at <= _clock then screen.sound(n.n, n.long, n.kind)
+  end
+  _notes = filter(_notes, n -> n.at > _clock)
+end
+
+task sparks(x, y, z, color = "#ffd860", count = 16, strong = 4)
+  repeat min(60, count) times
+    a = random(0, 628) / 100
+    out = random(20, 100) / 100 * strong
+    add Bit(x, y, z, math.sin(a) * out * 0.7, random(40, 130) / 100 * strong, math.cos(a) * out * 0.7, color, random(5, 11) / 10) to _bits
+  end
+  if length(_bits) > 300 then _bits = _bits[length(_bits) - 299 to]
+end
+
+task _sparks_go(t)
+  if length(_bits) = 0 then give nothing
+  world.look("glow")
+  for each b in _bits
+    b.left -= t
+    b.vy -= 11 * t
+    b.x += b.vx * t
+    b.y += b.vy * t
+    b.z += b.vz * t
+    if b.left > 0 and abs(b.x - _eye.x) + abs(b.y - _eye.y) + abs(b.z - _eye.z) > 3      # none right before the eye
+      s = 0.13 * min(1, b.left * 2.5)
+      world.ball(b.x, b.y, b.z, s, s, s, b.color)
+    end
+  end
+  world.look("plain")
+  _bits = filter(_bits, b -> b.left > 0)
+end
