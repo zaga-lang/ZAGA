@@ -1,5 +1,5 @@
 {
   "name": "unreal",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "about": "Tell Unreal Engine what to do from a program: find things in the level, move and turn them, make new ones, change their settings and call their tasks. Through the plugin Remote Control API of the Unreal Editor"
 }

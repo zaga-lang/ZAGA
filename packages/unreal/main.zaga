@@ -78,6 +78,10 @@ type Unreal(address)
     try
       give self.call("/Script/UnrealEd.Default__EditorActorSubsystem", function, parameters)
     catch e
+      # A policy error is final. Calling the deprecated library hides the useful message.
+      if "not allowed by remote control settings" in lower(e.message)
+        fail e.message + " See Project Settings, Remote Control, Custom Allowed Remote Function Calls. Ask the project owner about this function."
+      end
       give self.call("/Script/EditorScriptingUtilities.Default__EditorLevelLibrary", function, parameters)
     end
   end

@@ -95,6 +95,10 @@
       "0.1.0": {
         "file": "unreal-0.1.0.zip",
         "hash": "6d05de0ea89f28576598384adf3432776340cf0c7c4b0bb428a34ff381dc77fb"
+      },
+      "0.1.1": {
+        "file": "unreal-0.1.1.zip",
+        "hash": "ff4392ea4b636d3fbf3d4d338420d31261e6583d900cdfbbc60f76ca247a2263"
       }
     }
   }

@@ -8,6 +8,9 @@ task stand_in(r)
   add r to heard
   if r.path = "/remote/info" then give {json: {HttpRoutes: []}}
   b = r.json
+  if r.path = "/denied/remote/object/call"
+    give {status: 400, json: {errorMessage: "Executing function GetAllLevelActors is not allowed by remote control settings."}}
+  end
   if r.path = "/remote/batch"
     out = []
     for each q in b.Requests
@@ -74,4 +77,12 @@ end
 
 test "nobody there"
   check starts(_fails(() -> unreal.connect("http://127.0.0.1:1")), "Unreal does not answer")
+end
+
+test "a denied editor method keeps the reason and never retries the legacy library"
+  locked = unreal.Unreal("http://127.0.0.1:{port}/denied")
+  n = length(heard)
+  reason = _fails(() -> locked.actors())
+  check "not allowed by remote control settings" in reason
+  check length(heard) = n + 1
 end

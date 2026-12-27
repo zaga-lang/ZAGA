@@ -1115,6 +1115,26 @@ a `.zaga` file, and `zaga edit hello.zaga` starts it too. It needs no internet a
 | Shift+Alt+F | tidy the lines |
 | Ctrl++, Ctrl+- | larger and smaller letters |
 
+### Design a window
+
+Open **Designer** in Zaga Editor. The tea shop starts with a price, a count and a button.
+Choose **Blank** for an empty window. Click a part to add it or drag it where you want it.
+Select a part to change its label, move it with the arrows or remove it. Use **Undo** to go back.
+
+A button can show a message, list the filled fields, clear them or calculate with the numbers
+above it. For instance, put two number fields above **Calculate**, choose **Multiply** and set
+the message to **Total**. Press **main.zaga** to see the program.
+
+**AI Agent** asks a local Ollama model to plan a form. Pick a model in AI settings first.
+Try “Make a bill with a price, a count and a button that multiplies them.” Only the description
+goes to the local service. Review each label and action. The editor accepts just the six kinds
+of parts in the toolbox. It never runs code from the model.
+
+**Create project** makes a new folder in *My programs*. It holds the program in `main.zaga`,
+the window in `layout.json`, and the project details in `project.json`. Press **Run** to try it.
+Open the program again and press **Designer** to edit the saved layout. Exporting always starts
+a new folder. Changes you type into the program stay in the original folder.
+
 ## In VS Code and other editors
 
 For VS Code there is an add-on. It shows all mistakes while you type, completes words, explains them, goes to where something was made, renames

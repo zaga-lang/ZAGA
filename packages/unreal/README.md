@@ -17,6 +17,15 @@ zaga add unreal
 The editor then listens on `http://127.0.0.1:30010`, for programs on this computer. Do not open that port to the internet:
 whoever reaches it can change your project.
 
+## Reading a level on Unreal 5.8 and 5.9
+
+Remote Control can answer while a specific function is unavailable. If you own the project, the setting for
+reading the actor list is in **Project Settings > Remote Control > Custom Allowed Remote Function Calls**.
+Add the class `/Script/UnrealEd.EditorActorSubsystem` and the function `GetAllLevelActors`.
+Keep child classes off, bind the server to loopback and leave **Allow Any Remote Function Call** off.
+This lets `ue.actors()` read the level. Other actions need their own permissions. A permission error is
+reported directly so the owner can decide which functions are needed.
+
 ## In Zaga
 
 ```zaga

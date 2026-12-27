@@ -5,7 +5,7 @@
 A small programming language that reads like plain words, with lessons that start from zero.
 You can write it in English, or in 26 other human languages.
 
-**[Download for Windows](https://github.com/zaga-lang/ZAGA/raw/main/download/Zaga-1.0.0.msi)** (version 1.0.0, 42 MB, 64-bit)
+**[Download for Windows](https://github.com/zaga-lang/ZAGA/raw/main/download/Zaga-1.1.0.msi)** (version 1.1.0, 42 MB, 64-bit)
 
 **macOS and Linux:** write this in a terminal. It installs Zaga for you only:
 
@@ -13,9 +13,16 @@ You can write it in English, or in 26 other human languages.
 curl -fsSL https://raw.githubusercontent.com/zaga-lang/ZAGA/main/install.sh | sh
 ```
 
-> **Zaga 1.0 makes a promise:** a program that runs on 1.0 runs, with the same results, on every 1.x. The exact rules are in
-> [SPEC.md](SPEC.md). 1.0.0 was tried on Linux and on Windows 11, but not on a Mac yet. If something does not work, please tell us under
-> [Issues](https://github.com/zaga-lang/ZAGA/issues); the version before it is [here](https://github.com/zaga-lang/ZAGA/raw/main/download/Zaga-0.15.1.msi).
+**New in 1.1.0** — [Design a window](GUIDE.md#design-a-window) by dragging fields and buttons into place. Try the tea shop,
+change a button action and preview the code. The optional AI Agent can draft a form from a short description using a local model.
+Each export creates a new project folder.
+
+The 39 full lessons have explanations in 12 languages. Five starter exercises are available in 15 more.
+[Download checksums](download/SHA256SUMS-1.1.0.txt) cover the Windows installer, the VS Code add-on and the Linux and macOS downloads.
+
+> Zaga 1.x keeps the [1.0 language rules](SPEC.md). We tested the editor and engine on Windows.
+> The Linux and macOS archives were built and checked on Windows. We have not run this version on Linux or macOS.
+> [Report an issue](https://github.com/zaga-lang/ZAGA/issues) or [download the previous Windows version](https://github.com/zaga-lang/ZAGA/raw/main/download/Zaga-1.0.0.msi).
 
 ![Zaga Editor: a program, what it says, and the words that can come next](pictures/zaga-editor.png)
 
@@ -39,7 +46,7 @@ curl -fsSL https://raw.githubusercontent.com/zaga-lang/ZAGA/main/install.sh | sh
   web pages and services; all cores of the computer at once; libraries written in other languages.
 - **Models that learn**, on your own computer: from a table, from pictures, or from a text, in three lines; a graphics card helps the larger ones.
 - **Apps for Android phones**: `zaga build notes.zaga phone` makes an .apk with your program inside.
-- **Unreal Engine**: the package `unreal` moves, turns and makes things in an Unreal level from Zaga.
+- **Unreal Engine**: the [unreal package](packages/unreal) connects to the editor. Version 0.1.1 was tested by reading the actor list on Unreal Engine 5.8.4 and 5.9.0.
 - **3D pictures like a film**: car paint that mirrors the sky, metal, clouds, light that spills over and the blur of speed.
 - **Games in 2D and 3D**: models from Blender with their moves, physics, cars, ropes and doors on hinges, large worlds, music,
   keyboard, mouse, touch and game controllers. The games in the pictures below were made with it; they are not part of the download.
@@ -71,7 +78,7 @@ curl -fsSL https://raw.githubusercontent.com/zaga-lang/ZAGA/main/install.sh | sh
 
 You can remove it in Settings → Apps. Windows 11 has everything that is needed.
 
-On Debian, Ubuntu and their relatives there is also [a .deb file](https://github.com/zaga-lang/ZAGA/raw/main/download/zaga-1.0.0-amd64.deb) to open.
+On Debian, Ubuntu and their relatives there is also [a .deb file](https://github.com/zaga-lang/ZAGA/raw/main/download/zaga-1.1.0-amd64.deb) to open.
 On macOS and Linux the windows are those of Chrome, Edge or Chromium; without one of them, your web browser opens. To take Zaga away again
 there: `curl -fsSL https://raw.githubusercontent.com/zaga-lang/ZAGA/main/install.sh | sh -s remove`
 
@@ -80,8 +87,8 @@ that it does not know the maker. If your antivirus says that it found something,
 write to us under Issues what it said. You can check that your file is the one from this page:
 
 ```
-certutil -hashfile Zaga-1.0.0.msi SHA256
-49980cd43dd21129af84a7e4fcb00cdfe00e5304eaad1e681a28c6c1759c2daa
+certutil -hashfile Zaga-1.1.0.msi SHA256
+4ccea65ba94338d91f2f7111c7048fce0fad6f72e6a84f7950e250cf2fb94f17
 ```
 
 ## In VS Code
@@ -89,7 +96,7 @@ certutil -hashfile Zaga-1.0.0.msi SHA256
 ![A Zaga program in VS Code, with an explanation of a task](pictures/editor.png)
 
 Install Zaga, then choose **Set up VS Code for Zaga** in the Start menu. If VS Code is not on your computer yet, it asks first and then
-lets Windows get it from Microsoft. By hand: [this add-on](https://github.com/zaga-lang/ZAGA/raw/main/download/zaga-vscode-1.0.0.vsix), and in VS Code
+lets Windows get it from Microsoft. By hand: [this add-on](https://github.com/zaga-lang/ZAGA/raw/main/download/zaga-vscode-1.1.0.vsix), and in VS Code
 Extensions, the three dots, *Install from VSIX*. A double click on the file does not work: Windows opens it with Visual Studio, which is another program.
 
 ## What it looks like
@@ -110,11 +117,13 @@ The whole language is in the [guide](GUIDE.md), and every rule exactly in [SPEC.
 
 Zaga (စကား) က စကားပြောသလို ရေးရတဲ့ programming language ပါ။ မြန်မာလိုလည်း ရေးလို့ရတယ်။
 
-1. [ဒီမှာ download လုပ်ပါ](https://github.com/zaga-lang/ZAGA/raw/main/download/Zaga-1.0.0.msi)။
+1. [ဒီမှာ download လုပ်ပါ](https://github.com/zaga-lang/ZAGA/raw/main/download/Zaga-1.1.0.msi)။
 2. ဖိုင်ကိုဖွင့်ပြီး **Install** နှိပ်ပါ။
 3. Start menu ဒါမှမဟုတ် desktop ပေါ်က **Zaga Lessons** (သင်ခန်းစာ) ဒါမှမဟုတ် **Zaga Editor** (ရေးဖို့) ကို ဖွင့်ပါ။ Editor ရဲ့ ခလုတ်တွေကို မြန်မာလို ပြောင်းလို့ရတယ် (More → Language)။
 
-Zaga 1.0 ပါ။ 1.0 အတွက်ရေးထားတဲ့ ပရိုဂရမ်တွေက 1.x အားလုံးမှာ ဆက်အလုပ်လုပ်မယ်လို့ ကတိပေးထားတယ်။ လက်မှတ် (signing) မပါလို့ Windows က သတိပေးနိုင်တယ်။ Antivirus က တစ်ခုခုတွေ့တယ်လို့ ပြောရင်
+Zaga 1.1.0 မှာ **Designer** နဲ့ ဝင်းဒိုးပုံစံဆွဲပြီး Zaga program ထုတ်နိုင်ပါပြီ။ **AI Agent** ကလည်း ဖောင်ပုံစံ ရေးဆွဲပေးနိုင်ပါတယ်။
+
+1.0 အတွက်ရေးထားတဲ့ ပရိုဂရမ်တွေက 1.x အားလုံးမှာ ဆက်အလုပ်လုပ်မယ်လို့ ကတိပေးထားတယ်။ လက်မှတ် (signing) မပါလို့ Windows က သတိပေးနိုင်တယ်။ Antivirus က တစ်ခုခုတွေ့တယ်လို့ ပြောရင်
 ရှေ့မဆက်ပါနဲ့။ ဖိုင်ကိုဖျက်ပြီး ဘာပြောလဲ [Issues](https://github.com/zaga-lang/ZAGA/issues) မှာ ရေးပေးပါ။
 
 ## Licences
