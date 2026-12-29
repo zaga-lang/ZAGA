@@ -640,6 +640,53 @@ say sqlite3.sqlite3_libversion()
 `--lib z` says the name of the library when it differs from the header's, and `--as name` the name of the file it writes. Headers
 that make their functions with macros of their own cannot be read this way.
 
+## Private messages and signed text
+
+Zaga 1.2 adds two kinds of keys. A recipient makes a box key and shares only its public part.
+A sender makes a separate signing key and shares only its public part. Check the public keys
+with the people who own them over a trusted channel. Keep private keys in a secret store.
+Printing a private key, saving it in your program or putting it in a web page exposes it.
+
+This example runs both sides in memory. The sender seals a message for the recipient and
+signs the sealed text. The recipient checks the sender's signature before opening it.
+
+```zaga
+recipient = crypto.boxkey()
+sender = crypto.signkey()
+recipient_public = crypto.public(recipient)
+sender_public = crypto.public(sender)
+
+box = crypto.seal("See you at noon", recipient_public, "note")
+stamp = crypto.stamp(box, sender, "note")
+if crypto.verify(box, stamp, sender_public, "note")
+  say crypto.open(box, recipient, "note")
+end
+```
+
+- `crypto.boxkey()` and `crypto.signkey()` each return a new private key as text. Keep the
+  same key to read later messages or to keep the same signing identity.
+- `crypto.public(private_key)` gives the public part of either type of key.
+- `crypto.seal(text, public_key, purpose)` encrypts up to 16 MiB using hybrid HPKE with
+  ML-KEM-768 and X25519, HKDF-SHA-256 and AES-256-GCM. Anyone with the public key can seal a message.
+- `crypto.open(box, private_key, purpose)` returns the original text. It raises an error on
+  invalid data, a different purpose or a wrong key.
+- `crypto.stamp(text, private_key, purpose)` signs text with ML-DSA-65.
+  `crypto.verify(text, signature, public_key, purpose)` gives true for a valid signature.
+  The existing `crypto.sign` uses HMAC with a shared secret and works as before.
+- The optional purpose is a short label of up to 200 bytes. Use the same label at both ends.
+  Use separate labels for different kinds of messages. To reject repeated messages, include
+  a unique message ID in the signed data and track which IDs you have accepted.
+
+### Require hybrid HTTPS
+
+In a native program, `web.secure({url: "https://example.com"})` takes the same request fields
+as `web.fetch`. It requires TLS 1.3 with a hybrid ML-KEM key exchange, checks the server's
+certificate and only follows redirects to the same HTTPS host and port. It raises an error
+if the server lacks support or if Zaga runs inside a browser. Existing web calls keep their
+usual settings. The server's certificate can still use a traditional digital signature.
+These tools protect the messages and requests where you use them. They do not convert old
+files, sign installers or change other connections.
+
 ## Models that learn
 
 Zaga can learn from examples, on your own computer: nothing is sent anywhere, and it costs nothing. It needs no graphics card.

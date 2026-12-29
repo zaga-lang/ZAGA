@@ -5,7 +5,7 @@
 A small programming language that reads like plain words, with lessons that start from zero.
 You can write it in English, or in 26 other human languages.
 
-**[Download for Windows](https://github.com/zaga-lang/ZAGA/raw/main/download/Zaga-1.1.1.msi)** (version 1.1.1, 42 MB, 64-bit)
+**[Download for Windows](https://github.com/zaga-lang/ZAGA/raw/main/download/Zaga-1.2.0.msi)** (version 1.2.0, 43 MB, 64-bit)
 
 **macOS and Linux:** write this in a terminal. It installs Zaga for you only:
 
@@ -15,20 +15,24 @@ curl -fsSL https://raw.githubusercontent.com/zaga-lang/ZAGA/main/install.sh | sh
 
 **Already using 1.1.1 on macOS or Linux?** If Zaga Lessons closes on startup, run the command above again to update its shortcut.
 Save any work you put inside the installation folder elsewhere first. If you used the Debian package, install
-[the updated package](https://github.com/zaga-lang/ZAGA/raw/main/download/zaga-1.1.1-1-amd64.deb) instead.
+[the updated package](https://github.com/zaga-lang/ZAGA/raw/main/download/zaga-1.2.0-1-amd64.deb) instead.
 
-**New in 1.1.1** — All 39 lessons are now available in all 27 languages. Choose a language for the explanations
+**New in 1.2.0** — [Encrypt and sign messages](GUIDE.md#private-messages-and-signed-text) with hybrid ML-KEM-768 and X25519 encryption and ML-DSA-65 signatures.
+Native programs can use `web.secure` to require hybrid key exchange over HTTPS.
+These protections apply when a program uses the new tools. Existing files and connections stay as they are.
+
+All 39 lessons are now available in all 27 languages. Choose a language for the explanations
 and another for the code. For example, you can read in Burmese and write your first program in Arabic.
 You can switch languages at any time and keep your progress.
 
 The full course now includes Arabic, Bengali, Dutch, Filipino, German, Italian, Malay, Persian, Polish, Russian,
 Swahili, Tamil, Turkish, Ukrainian and Urdu. The five short practice exercises in each of these languages are still available.
 
-[Download checksums](download/SHA256SUMS-1.1.1.txt) cover the Windows installer, the VS Code add-on and the Linux and macOS downloads.
+[Download checksums](download/SHA256SUMS-1.2.0.txt) cover the Windows installer, the VS Code add-on and the Linux and macOS downloads.
 
 > Zaga 1.x keeps the [1.0 language rules](SPEC.md). We tested the editor and engine on Windows.
 > We also tested the editor and lessons on Ubuntu and macOS on both x64 and ARM64.
-> [Report an issue](https://github.com/zaga-lang/ZAGA/issues) or [download the previous Windows version](https://github.com/zaga-lang/ZAGA/raw/main/download/Zaga-1.1.0.msi).
+> [Report an issue](https://github.com/zaga-lang/ZAGA/issues) or [download the previous Windows version](https://github.com/zaga-lang/ZAGA/raw/main/download/Zaga-1.1.1.msi).
 
 ![Zaga Editor: a program, what it says, and the words that can come next](pictures/zaga-editor.png)
 
@@ -85,7 +89,7 @@ Swahili, Tamil, Turkish, Ukrainian and Urdu. The five short practice exercises i
 
 You can remove it in Settings → Apps. Windows 11 has everything that is needed.
 
-On Debian, Ubuntu and their relatives there is also [a .deb file](https://github.com/zaga-lang/ZAGA/raw/main/download/zaga-1.1.1-1-amd64.deb) to open.
+On Debian, Ubuntu and their relatives there is also [a .deb file](https://github.com/zaga-lang/ZAGA/raw/main/download/zaga-1.2.0-1-amd64.deb) to open.
 On macOS and Linux the windows are those of Chrome, Edge or Chromium; without one of them, your web browser opens. To take Zaga away again
 there: `curl -fsSL https://raw.githubusercontent.com/zaga-lang/ZAGA/main/install.sh | sh -s remove`
 
@@ -94,8 +98,8 @@ that it does not know the maker. If your antivirus says that it found something,
 write to us under Issues what it said. You can check that your file is the one from this page:
 
 ```
-certutil -hashfile Zaga-1.1.1.msi SHA256
-6ad7c533c635435ace77d01bc28ac23b8648827b2101064561e665715ded6bc0
+certutil -hashfile Zaga-1.2.0.msi SHA256
+076fcb83232d0a224d624581d74f4a3c0a7cb0e597750cbc3990bc04e570ffd0
 ```
 
 ## In VS Code
@@ -103,7 +107,7 @@ certutil -hashfile Zaga-1.1.1.msi SHA256
 ![A Zaga program in VS Code, with an explanation of a task](pictures/editor.png)
 
 Install Zaga, then choose **Set up VS Code for Zaga** in the Start menu. If VS Code is not on your computer yet, it asks first and then
-lets Windows get it from Microsoft. By hand: [this add-on](https://github.com/zaga-lang/ZAGA/raw/main/download/zaga-vscode-1.1.1.vsix), and in VS Code
+lets Windows get it from Microsoft. By hand: [this add-on](https://github.com/zaga-lang/ZAGA/raw/main/download/zaga-vscode-1.2.0.vsix), and in VS Code
 Extensions, the three dots, *Install from VSIX*. A double click on the file does not work: Windows opens it with Visual Studio, which is another program.
 
 ## What it looks like
@@ -124,11 +128,13 @@ The whole language is in the [guide](GUIDE.md), and every rule exactly in [SPEC.
 
 Zaga (စကား) က စကားပြောသလို ရေးရတဲ့ programming language ပါ။ မြန်မာလိုလည်း ရေးလို့ရတယ်။
 
-1. [ဒီမှာ download လုပ်ပါ](https://github.com/zaga-lang/ZAGA/raw/main/download/Zaga-1.1.1.msi)။
+1. [ဒီမှာ download လုပ်ပါ](https://github.com/zaga-lang/ZAGA/raw/main/download/Zaga-1.2.0.msi)။
 2. ဖိုင်ကိုဖွင့်ပြီး **Install** နှိပ်ပါ။
 3. Start menu ဒါမှမဟုတ် desktop ပေါ်က **Zaga Lessons** (သင်ခန်းစာ) ဒါမှမဟုတ် **Zaga Editor** (ရေးဖို့) ကို ဖွင့်ပါ။ Editor ရဲ့ ခလုတ်တွေကို မြန်မာလို ပြောင်းလို့ရတယ် (More → Language)။
 
-**Zaga 1.1.1** မှာ ဘာသာစကား ၂၇ မျိုးလုံးနဲ့ သင်ခန်းစာ ၃၉ ခုစီ သင်နိုင်ပါပြီ။ **Explanations** မှာ ရှင်းလင်းချက်ဖတ်မယ့် ဘာသာစကားကို ရွေးပြီး **Code** မှာ ပရိုဂရမ်ရေးမယ့် ဘာသာစကားကို သီးခြားရွေးနိုင်ပါတယ်။ ဘာသာစကား ပြောင်းလိုက်ရင်လည်း သင်ပြီးသားမှတ်တမ်း ဆက်ရှိပါတယ်။
+**Zaga 1.2.0** မှာ စာဝှက်ပို့တာနဲ့ ဒစ်ဂျစ်တယ်လက်မှတ် စစ်တာအတွက် [နမူနာ](GUIDE.md#private-messages-and-signed-text) ပါပါတယ်။ Linux နဲ့ macOS မှာ Zaga Lessons ဖွင့်တဲ့ ပြဿနာလည်း ပြင်ထားပါတယ်။
+
+ဘာသာစကား ၂၇ မျိုးလုံးနဲ့ သင်ခန်းစာ ၃၉ ခုစီ သင်နိုင်ပါပြီ။ **Explanations** မှာ ရှင်းလင်းချက်ဖတ်မယ့် ဘာသာစကားကို ရွေးပြီး **Code** မှာ ပရိုဂရမ်ရေးမယ့် ဘာသာစကားကို သီးခြားရွေးနိုင်ပါတယ်။ ဘာသာစကား ပြောင်းလိုက်ရင်လည်း သင်ပြီးသားမှတ်တမ်း ဆက်ရှိပါတယ်။
 
 **Designer** နဲ့ ဝင်းဒိုးပုံစံဆွဲပြီး Zaga program ထုတ်နိုင်ပါပြီ။ **AI Agent** ကလည်း ဖောင်ပုံစံ ရေးဆွဲပေးနိုင်ပါတယ်။
 
