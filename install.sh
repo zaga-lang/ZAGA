@@ -34,12 +34,14 @@ entry() { # a line in the menu of a Linux desktop:  entry file name about comman
   printf '[Desktop Entry]\nType=Application\nName=%s\nComment=%s\nExec=%s\nIcon=%s\nTerminal=false\nCategories=Development;Education;\n%s' "$2" "$3" "$4" "$1" "$5" >"$apps/$1.desktop"
 }
 
-app() { # a program in the Applications folder of a Mac:  app name id icon command
+app() { # name, id, icon, arguments and starting folder for the Mac launcher
   a="$HOME/Applications/$1.app/Contents"
   rm -rf "$HOME/Applications/$1.app"
   mkdir -p "$a/MacOS" "$a/Resources"
   cp "$home/icons/$3.icns" "$a/Resources/icon.icns"
-  printf '#!/bin/sh\ncd "$HOME"\nexec %s\n' "$4" >"$a/MacOS/run"
+  # Keep the install path literal when the generated script runs.
+  escaped=$(printf '%s\n' "$home" | sed 's/[\\$`"]/\\&/g')
+  printf '#!/bin/sh\nbase="%s"\ncd "%s" || exit 1\nexec "$base/zaga" %s\n' "$escaped" "$5" "$4" >"$a/MacOS/run"
   chmod 755 "$a/MacOS/run"
   printf '<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">\n<plist version="1.0"><dict><key>CFBundleName</key><string>%s</string><key>CFBundleIdentifier</key><string>%s</string><key>CFBundleExecutable</key><string>run</string><key>CFBundleIconFile</key><string>icon</string><key>CFBundlePackageType</key><string>APPL</string><key>CFBundleVersion</key><string>%s</string><key>CFBundleShortVersionString</key><string>%s</string></dict></plist>\n' "$1" "$2" "$version" "$version" >"$a/Info.plist"
 }
@@ -80,8 +82,8 @@ install() {
   else ln -sf "$home/zaga" "$bin/zaga"; fi
 
   if [ "$os" = mac ]; then
-    app "Zaga Editor" zaga.editor editor "\"$home/zaga\" edit"
-    app "Zaga Lessons" zaga.lessons lessons "\"$home/zaga\" \"$home/Lessons/Zaga Lessons.zaga\""
+    app "Zaga Editor" zaga.editor editor 'edit' '$HOME'
+    app "Zaga Lessons" zaga.lessons lessons '"$base/Lessons/Zaga Lessons.zaga"' '$base/Lessons'
     where="your Applications folder ($HOME/Applications)"
   else
     mkdir -p "$apps" "$icons" "$mime/packages"
@@ -89,7 +91,8 @@ install() {
     cp "$home/icons/lessons.png" "$icons/zaga-lessons.png"
     entry zaga-editor "Zaga Editor" "Write programs in Zaga" "\"$home/zaga\" edit %F" "MimeType=text/x-zaga;
 "
-    entry zaga-lessons "Zaga Lessons" "Learn Zaga from the first word" "\"$home/zaga\" \"$home/Lessons/Zaga Lessons.zaga\"" ""
+    entry zaga-lessons "Zaga Lessons" "Learn Zaga from the first word" "\"$home/zaga\" \"$home/Lessons/Zaga Lessons.zaga\"" "Path=$home/Lessons
+"
     printf '<?xml version="1.0" encoding="UTF-8"?>\n<mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info"><mime-type type="text/x-zaga"><comment>Zaga program</comment><sub-class-of type="text/plain"/><glob pattern="*.zaga"/></mime-type></mime-info>\n' >"$mime/packages/zaga.xml"
     fresh_lists
     if have xdg-mime; then xdg-mime default zaga-editor.desktop text/x-zaga >/dev/null 2>&1 || true; fi

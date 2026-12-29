@@ -13,6 +13,10 @@ You can write it in English, or in 26 other human languages.
 curl -fsSL https://raw.githubusercontent.com/zaga-lang/ZAGA/main/install.sh | sh
 ```
 
+**Already using 1.1.1 on macOS or Linux?** If Zaga Lessons closes on startup, run the command above again to update its shortcut.
+Save any work you put inside the installation folder elsewhere first. If you used the Debian package, install
+[the updated package](https://github.com/zaga-lang/ZAGA/raw/main/download/zaga-1.1.1-1-amd64.deb) instead.
+
 **New in 1.1.1** — All 39 lessons are now available in all 27 languages. Choose a language for the explanations
 and another for the code. For example, you can read in Burmese and write your first program in Arabic.
 You can switch languages at any time and keep your progress.
@@ -23,7 +27,7 @@ Swahili, Tamil, Turkish, Ukrainian and Urdu. The five short practice exercises i
 [Download checksums](download/SHA256SUMS-1.1.1.txt) cover the Windows installer, the VS Code add-on and the Linux and macOS downloads.
 
 > Zaga 1.x keeps the [1.0 language rules](SPEC.md). We tested the editor and engine on Windows.
-> The Linux and macOS archives were built and checked on Windows. We have not run this version on Linux or macOS.
+> We also tested the editor and lessons on Ubuntu and macOS on both x64 and ARM64.
 > [Report an issue](https://github.com/zaga-lang/ZAGA/issues) or [download the previous Windows version](https://github.com/zaga-lang/ZAGA/raw/main/download/Zaga-1.1.0.msi).
 
 ![Zaga Editor: a program, what it says, and the words that can come next](pictures/zaga-editor.png)
@@ -81,7 +85,7 @@ Swahili, Tamil, Turkish, Ukrainian and Urdu. The five short practice exercises i
 
 You can remove it in Settings → Apps. Windows 11 has everything that is needed.
 
-On Debian, Ubuntu and their relatives there is also [a .deb file](https://github.com/zaga-lang/ZAGA/raw/main/download/zaga-1.1.1-amd64.deb) to open.
+On Debian, Ubuntu and their relatives there is also [a .deb file](https://github.com/zaga-lang/ZAGA/raw/main/download/zaga-1.1.1-1-amd64.deb) to open.
 On macOS and Linux the windows are those of Chrome, Edge or Chromium; without one of them, your web browser opens. To take Zaga away again
 there: `curl -fsSL https://raw.githubusercontent.com/zaga-lang/ZAGA/main/install.sh | sh -s remove`
 
