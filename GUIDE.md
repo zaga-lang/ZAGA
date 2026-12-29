@@ -682,10 +682,30 @@ end
 In a native program, `web.secure({url: "https://example.com"})` takes the same request fields
 as `web.fetch`. It requires TLS 1.3 with a hybrid ML-KEM key exchange, checks the server's
 certificate and only follows redirects to the same HTTPS host and port. It raises an error
-if the server lacks support or if Zaga runs inside a browser. Existing web calls keep their
-usual settings. The server's certificate can still use a traditional digital signature.
+if the server lacks support or if Zaga runs inside a browser. The server's certificate can still use a traditional digital signature.
 These tools protect the messages and requests where you use them. They do not convert old
 files, sign installers or change other connections.
+
+### Automatic protection for existing programs
+
+Run your existing .zaga files with Zaga 1.2.1. The native runtime offers hybrid ML-KEM
+key exchange for HTTPS, secure WebSockets and mail over TLS. Your program can keep
+using `web.get`, `web.post`, `web.fetch`, `web.save` and `mail.send`.
+If the server negotiates hybrid TLS, Zaga remembers the verified service and requires
+hybrid TLS for later connections to it. It keeps the last 1,024 distinct entries in
+memory for the current process, separated by protocol, host and port.
+A redirect from a hybrid HTTPS response to plain HTTP is refused.
+
+On first contact, servers without hybrid support can still use ordinary TLS.
+For private requests that must use hybrid key exchange from the first connection, run
+`zaga --require-pq old.zaga` or set `ZAGA_REQUIRE_PQ=1` before starting Zaga.
+This asks for TLS 1.3 with hybrid ML-KEM and rejects plain HTTP, plain WebSockets,
+and mail servers without TLS in these tools. Connections to incompatible servers
+will fail. Native package downloads and the built-in AI client also use this policy.
+
+Rebuild standalone programs with `zaga build` to include the new runtime. Existing
+executables, local files, older signatures and browser-managed connections stay as
+they are. To protect the contents of a message or verify its author, use the tasks above.
 
 ## Models that learn
 
