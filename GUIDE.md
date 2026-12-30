@@ -474,6 +474,36 @@ To make one, run `zaga new tea package`. It has a `main.zaga`, which is what oth
 sounds and texts of its own: a task of the package finds them beside itself. Put the folder on GitHub and give each version a tag, or
 make one file of it with `zaga pack`.
 
+## Web3 reads
+
+With native Zaga 1.2.1, run `zaga add web3` in your project folder. This downloads
+[Web3 0.1.0](packages/web3/README.md) from the package list. No wallet is needed.
+For an offline installation, save [the archive](https://github.com/zaga-lang/ZAGA/raw/main/packages/web3-0.1.0.zip)
+in your project folder and run `zaga add ./web3-0.1.0.zip` there.
+
+```zaga
+use "web3"
+say web3.parseUnits("1.25", 6)
+say web3.formatUnits(1000000000000000001)
+```
+
+This prints 1250000 and 1.000000000000000001 without rounding. To read Ethereum,
+supply a trusted RPC endpoint. The provider can see the addresses you ask about.
+
+```zaga norun
+use "web3"
+node = web3.connect("https://ethereum-rpc.publicnode.com", {chain: 1, hybrid: true})
+height = node.blockNumber()
+say "Block", height
+```
+
+Use `node.balance(address, height)` for wei and `node.tokenBalance(contract, address, height)`
+for ERC-20 units. For token display, pass the value of `node.tokenDecimals(contract, height)`
+as the second argument to `web3.formatUnits`. The node also offers `block`, `transaction`,
+`receipt`, `nftOwner`, `nonce`, `codeAt`, `gasPrice` and `call`. These are read-only tasks.
+The `chain` setting checks the chain ID once. The `hybrid` setting requires hybrid TLS for each
+request. It does not change a network's signatures. The package README lists all arguments.
+
 ## Built-in tasks
 
 | For | Tasks |

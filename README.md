@@ -17,6 +17,11 @@ curl -fsSL https://raw.githubusercontent.com/zaga-lang/ZAGA/main/install.sh | sh
 Save any work you put inside the installation folder elsewhere first. If you used the Debian package, install
 [the updated package](https://github.com/zaga-lang/ZAGA/raw/main/download/zaga-1.2.1-1-amd64.deb) instead.
 
+**[Web3 for Zaga](packages/web3/README.md)** is available for native Zaga 1.2.1.
+Run `zaga add web3` in your project to read Ethereum and compatible networks.
+Check balances, inspect transactions and look up NFT owners without connecting a wallet.
+The package cannot sign or send transactions.
+
 **New in 1.2.1** — [Existing programs can use hybrid key exchange](GUIDE.md#automatic-protection-for-existing-programs)
 without code changes. Run your `.zaga` files with Zaga 1.2.1. For HTTPS, secure WebSockets and mail over TLS,
 the native runtime offers hybrid ML-KEM and remembers services that accept it while the program runs.
@@ -134,6 +139,8 @@ The whole language is in the [guide](GUIDE.md), and every rule exactly in [SPEC.
 ## မြန်မာလို
 
 Zaga (စကား) က စကားပြောသလို ရေးရတဲ့ programming language ပါ။ မြန်မာလိုလည်း ရေးလို့ရတယ်။
+
+**[Web3](packages/web3/README.md)** ကို ထည့်ဖို့ project ဖိုင်တွဲထဲမှာ `zaga add web3` လို့ ရိုက်ပါ။ Ethereum ကွန်ရက်ပေါ်က လက်ကျန်၊ ငွေလွှဲမှတ်တမ်းနဲ့ NFT ပိုင်ရှင်ကို wallet ချိတ်စရာမလိုဘဲ ဖတ်နိုင်ပါတယ်။ ငွေလွှဲတာနဲ့ လက်မှတ်ထိုးတာ မပါပါဘူး။
 
 1. [ဒီမှာ download လုပ်ပါ](https://github.com/zaga-lang/ZAGA/raw/main/download/Zaga-1.2.1.msi)။
 2. ဖိုင်ကိုဖွင့်ပြီး **Install** နှိပ်ပါ။

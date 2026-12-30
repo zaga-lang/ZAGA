@@ -101,5 +101,14 @@
         "hash": "ff4392ea4b636d3fbf3d4d338420d31261e6583d900cdfbbc60f76ca247a2263"
       }
     }
+  },
+  "web3": {
+    "about": "Read Ethereum and compatible networks over JSON-RPC. Check blocks, transactions, balances, ERC-20 tokens and ERC-721 owners, simulate contract calls and convert units exactly.",
+    "versions": {
+      "0.1.0": {
+        "file": "web3-0.1.0.zip",
+        "hash": "0792d220f56ab267614f9ef32a2b2c888103695baeb70fc4efdb5efe56df2b9d"
+      }
+    }
   }
 }
